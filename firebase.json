@@ -1,0 +1,23 @@
+{
+  "flutter": {
+    "platforms": {
+      "android": {
+        "default": {
+          "projectId": "beforego-cs310-g1",
+          "appId": "1:91253710390:android:e2a487f60131bb93aac297",
+          "fileOutput": "android/app/google-services.json"
+        }
+      },
+      "dart": {
+        "lib/firebase_options.dart": {
+          "projectId": "beforego-cs310-g1",
+          "configurations": {
+            "android": "1:91253710390:android:e2a487f60131bb93aac297",
+            "ios": "1:91253710390:ios:148f2d392c0553d1aac297",
+            "web": "1:91253710390:web:64664027a96b306caac297"
+          }
+        }
+      }
+    }
+  }
+}

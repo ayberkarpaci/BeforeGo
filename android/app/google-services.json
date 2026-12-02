@@ -1,0 +1,29 @@
+{
+  "project_info": {
+    "project_number": "91253710390",
+    "project_id": "beforego-cs310-g1",
+    "storage_bucket": "beforego-cs310-g1.firebasestorage.app"
+  },
+  "client": [
+    {
+      "client_info": {
+        "mobilesdk_app_id": "1:91253710390:android:e2a487f60131bb93aac297",
+        "android_client_info": {
+          "package_name": "com.beforego.before_go"
+        }
+      },
+      "oauth_client": [],
+      "api_key": [
+        {
+          "current_key": "AIzaSyC6OX8KzBEkdK7bnbZkqXsmt_gUXf8oyvM"
+        }
+      ],
+      "services": {
+        "appinvite_service": {
+          "other_platform_oauth_client": []
+        }
+      }
+    }
+  ],
+  "configuration_version": "1"
+}

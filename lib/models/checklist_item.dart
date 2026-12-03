@@ -1,3 +1,5 @@
+import 'map_readers.dart';
+
 /// One item on a checklist, e.g. "Laptop charger".
 class ChecklistItem {
   final String id;
@@ -21,4 +23,36 @@ class ChecklistItem {
   int get score => totalForgets + recentForgets;
 
   bool get isOftenForgotten => recentForgets > 0;
+
+  factory ChecklistItem.fromMap(Map<String, dynamic> map) {
+    return ChecklistItem(
+      id: MapReaders.readString(map, 'id'),
+      name: MapReaders.readString(map, 'name'),
+      totalForgets: MapReaders.readInt(map, 'totalForgets'),
+      recentForgets: MapReaders.readInt(map, 'recentForgets'),
+    );
+  }
+
+  Map<String, dynamic> toMap() {
+    return {
+      'id': id,
+      'name': name,
+      'totalForgets': totalForgets,
+      'recentForgets': recentForgets,
+    };
+  }
+
+  ChecklistItem copyWith({
+    String? id,
+    String? name,
+    int? totalForgets,
+    int? recentForgets,
+  }) {
+    return ChecklistItem(
+      id: id ?? this.id,
+      name: name ?? this.name,
+      totalForgets: totalForgets ?? this.totalForgets,
+      recentForgets: recentForgets ?? this.recentForgets,
+    );
+  }
 }

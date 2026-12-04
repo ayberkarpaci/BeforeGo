@@ -1,3 +1,4 @@
+import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../models/app_user.dart';
@@ -8,12 +9,17 @@ import '../models/app_user.dart';
 /// Methods throw [FirebaseAuthException] on failure. AuthProvider catches it
 /// and turns `e.code` into a message with authErrorMessage.
 class AuthService {
-  AuthService({FirebaseAuth? auth}) : _authOverride = auth;
+  AuthService({FirebaseAuth? auth, FirebaseFirestore? firestore})
+    : _authOverride = auth,
+      _firestoreOverride = firestore;
 
   final FirebaseAuth? _authOverride;
+  final FirebaseFirestore? _firestoreOverride;
 
   // Read lazily so a test can extend this class without starting Firebase.
   FirebaseAuth get _auth => _authOverride ?? FirebaseAuth.instance;
+  FirebaseFirestore get _firestore =>
+      _firestoreOverride ?? FirebaseFirestore.instance;
 
   /// Emits the signed-in user, or null after logging out. Firebase keeps the
   /// session on the device, so a reopened app starts with the same user.
@@ -34,11 +40,14 @@ class AuthService {
     );
     final user = credential.user!;
     await user.updateDisplayName(name.trim());
-    return AppUser(
+
+    final appUser = AppUser(
       id: user.uid,
       email: user.email ?? '',
       displayName: name.trim(),
     );
+    await _saveProfile(appUser);
+    return appUser;
   }
 
   Future<AppUser> logIn({
@@ -56,6 +65,14 @@ class AuthService {
 
   Future<void> sendPasswordReset(String email) {
     return _auth.sendPasswordResetEmail(email: email.trim());
+  }
+
+  /// Writes users/{uid} with email, displayName and createdAt. The uid is the
+  /// document id, so it is not stored again inside the document.
+  Future<void> _saveProfile(AppUser user) {
+    final data = user.toMap()..remove('id');
+    data['createdAt'] = FieldValue.serverTimestamp();
+    return _firestore.collection('users').doc(user.id).set(data);
   }
 
   AppUser? _toAppUser(User? user) {

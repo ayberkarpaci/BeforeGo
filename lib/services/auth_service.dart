@@ -1,0 +1,69 @@
+import 'package:firebase_auth/firebase_auth.dart';
+
+import '../models/app_user.dart';
+
+/// All Firebase Authentication calls go through this class, so screens and
+/// providers never import firebase_auth themselves.
+///
+/// Methods throw [FirebaseAuthException] on failure. AuthProvider catches it
+/// and turns `e.code` into a message with authErrorMessage.
+class AuthService {
+  AuthService({FirebaseAuth? auth}) : _authOverride = auth;
+
+  final FirebaseAuth? _authOverride;
+
+  // Read lazily so a test can extend this class without starting Firebase.
+  FirebaseAuth get _auth => _authOverride ?? FirebaseAuth.instance;
+
+  /// Emits the signed-in user, or null after logging out. Firebase keeps the
+  /// session on the device, so a reopened app starts with the same user.
+  Stream<AppUser?> authStateChanges() {
+    return _auth.authStateChanges().map(_toAppUser);
+  }
+
+  AppUser? get currentUser => _toAppUser(_auth.currentUser);
+
+  Future<AppUser> signUp({
+    required String name,
+    required String email,
+    required String password,
+  }) async {
+    final credential = await _auth.createUserWithEmailAndPassword(
+      email: email.trim(),
+      password: password,
+    );
+    final user = credential.user!;
+    await user.updateDisplayName(name.trim());
+    return AppUser(
+      id: user.uid,
+      email: user.email ?? '',
+      displayName: name.trim(),
+    );
+  }
+
+  Future<AppUser> logIn({
+    required String email,
+    required String password,
+  }) async {
+    final credential = await _auth.signInWithEmailAndPassword(
+      email: email.trim(),
+      password: password,
+    );
+    return _toAppUser(credential.user)!;
+  }
+
+  Future<void> logOut() => _auth.signOut();
+
+  Future<void> sendPasswordReset(String email) {
+    return _auth.sendPasswordResetEmail(email: email.trim());
+  }
+
+  AppUser? _toAppUser(User? user) {
+    if (user == null) return null;
+    return AppUser(
+      id: user.uid,
+      email: user.email ?? '',
+      displayName: user.displayName ?? '',
+    );
+  }
+}

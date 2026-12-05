@@ -1,5 +1,3 @@
-import 'package:flutter/material.dart';
-
 import 'checklist.dart';
 import 'checklist_item.dart';
 import 'weather_info.dart';
@@ -19,8 +17,7 @@ final List<Checklist> dummyChecklists = [
     id: 'library',
     title: 'Library',
     city: 'Istanbul',
-    coverImageUrl: 'https://images.unsplash.com/photo-1521587760476-6c12a4b040da?w=400&h=300&fit=crop&q=80',
-    icon: Icons.local_library_outlined,
+    iconName: 'library',
     sessionCount: 12,
     lastPacked: DateTime(2026, 11, 3),
     items: const [
@@ -35,8 +32,7 @@ final List<Checklist> dummyChecklists = [
     id: 'gym',
     title: 'Gym',
     city: 'Istanbul',
-    coverImageUrl: 'https://images.unsplash.com/photo-1517836357463-d25dfeac3438?w=400&h=300&fit=crop&q=80',
-    icon: Icons.fitness_center,
+    iconName: 'gym',
     sessionCount: 8,
     lastPacked: DateTime(2026, 11, 10),
     items: const [
@@ -52,8 +48,7 @@ final List<Checklist> dummyChecklists = [
     id: 'weekend-trip',
     title: 'Weekend Trip',
     city: 'Tekirdağ',
-    coverImageUrl: 'https://images.unsplash.com/photo-1469854523086-cc02fe5d8800?w=400&h=300&fit=crop&q=80',
-    icon: Icons.card_travel,
+    iconName: 'trip',
     sessionCount: 3,
     lastPacked: DateTime(2026, 10, 24),
     items: const [
@@ -75,8 +70,7 @@ final List<Checklist> dummyChecklists = [
     id: 'lab-day',
     title: 'Lab Day',
     city: 'Istanbul',
-    coverImageUrl: 'https://images.unsplash.com/photo-1532094349884-543bc11b234d?w=400&h=300&fit=crop&q=80',
-    icon: Icons.science_outlined,
+    iconName: 'lab',
     sessionCount: 5,
     lastPacked: DateTime(2026, 11, 6),
     items: const [

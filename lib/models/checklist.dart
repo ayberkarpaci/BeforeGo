@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'checklist_icons.dart';
 import 'checklist_item.dart';
 
 /// A preparation checklist for one situation, e.g. "Library" or "Gym".
@@ -9,8 +10,7 @@ class Checklist {
 
   /// The city used for this checklist's weather tip.
   final String city;
-  final String coverImageUrl;
-  final IconData icon;
+  final String iconName;
   final List<ChecklistItem> items;
   final int sessionCount;
   final DateTime? lastPacked;
@@ -19,12 +19,15 @@ class Checklist {
     required this.id,
     required this.title,
     required this.city,
-    required this.coverImageUrl,
-    required this.icon,
+    required this.iconName,
     required this.items,
     this.sessionCount = 0,
     this.lastPacked,
   });
+
+  IconData get icon => ChecklistIcons.iconFor(iconName);
+
+  String get coverImageUrl => ChecklistIcons.coverFor(iconName);
 
   /// Items with the highest score first.
   List<ChecklistItem> get sortedItems =>

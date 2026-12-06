@@ -4,7 +4,9 @@ import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 
 import 'firebase_options.dart';
+import 'providers/checklist_provider.dart';
 import 'routes.dart';
+import 'services/checklist_service.dart';
 import 'utils/app_theme.dart';
 
 Future<void> main() async {
@@ -22,7 +24,14 @@ class BeforeGoApp extends StatelessWidget {
   /// `ChangeNotifierProvider(create: (_) => AuthProvider(AuthService())),`
   /// Providers that depend on the signed-in user use
   /// `ChangeNotifierProxyProvider<AuthProvider, ...>`.
-  static List<SingleChildWidget> get providers => [];
+  static List<SingleChildWidget> get providers => [
+        // Gets the signed-in user's uid through setUser. When AuthProvider is
+        // added this becomes ChangeNotifierProxyProvider<AuthProvider,
+        // ChecklistProvider> with update: (_, auth, p) => p!..setUser(auth.user?.id).
+        ChangeNotifierProvider(
+          create: (_) => ChecklistProvider(ChecklistService()),
+        ),
+      ];
 
   @override
   Widget build(BuildContext context) {

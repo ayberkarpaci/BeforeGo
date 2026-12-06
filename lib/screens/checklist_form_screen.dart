@@ -1,7 +1,11 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../models/checklist.dart';
+import '../models/checklist_icons.dart';
+import '../models/checklist_item.dart';
 import '../models/dummy_data.dart';
+import '../providers/checklist_provider.dart';
 import '../routes.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
@@ -18,15 +22,7 @@ class ChecklistFormScreen extends StatefulWidget {
 }
 
 class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
-  static const List<IconData> _icons = [
-    Icons.local_library_outlined,
-    Icons.fitness_center,
-    Icons.card_travel,
-    Icons.science_outlined,
-    Icons.work_outline,
-  ];
-
-  IconData _icon = Icons.local_library_outlined;
+  String _iconName = ChecklistIcons.names.first;
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _itemController = TextEditingController();
@@ -46,7 +42,7 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
     if (_checklist != null) {
       _nameController.text = _checklist!.title;
       _city = _checklist!.city;
-      _icon = _checklist!.icon;
+      _iconName = _checklist!.iconName;
       for (final item in _checklist!.items) {
         _items.add(item.name);
       }
@@ -74,12 +70,23 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
     });
   }
 
-  void _save() {
+  Future<void> _save() async {
     final formOk = _formKey.currentState!.validate();
     setState(() => _showItemsError = _items.isEmpty);
     if (!formOk || _items.isEmpty) return;
 
     final name = _nameController.text.trim();
+    if (_checklist == null) {
+      final error =
+          await context.read<ChecklistProvider>().add(_newChecklist(name));
+      if (!mounted) return;
+      if (error != null) {
+        ScaffoldMessenger.of(context)
+            .showSnackBar(SnackBar(content: Text(error)));
+        return;
+      }
+    }
+
     showDialog(
       context: context,
       builder: (dialogContext) => AlertDialog(
@@ -99,6 +106,20 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
           ),
         ],
       ),
+    );
+  }
+
+  Checklist _newChecklist(String name) {
+    final now = DateTime.now().microsecondsSinceEpoch;
+    return Checklist(
+      id: '',
+      title: name,
+      city: _city,
+      iconName: _iconName,
+      items: [
+        for (var i = 0; i < _items.length; i++)
+          ChecklistItem(id: '$now-$i', name: _items[i]),
+      ],
     );
   }
 
@@ -131,7 +152,7 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
               spacing: AppSpacing.sm,
               runSpacing: AppSpacing.sm,
               children: [
-                for (final icon in _icons) _iconButton(icon),
+                for (final name in ChecklistIcons.names) _iconButton(name),
               ],
             ),
             const SizedBox(height: AppSpacing.lg),
@@ -184,11 +205,11 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
     );
   }
 
-  Widget _iconButton(IconData icon) {
-    final selected = icon == _icon;
+  Widget _iconButton(String name) {
+    final selected = name == _iconName;
 
     return InkWell(
-      onTap: () => setState(() => _icon = icon),
+      onTap: () => setState(() => _iconName = name),
       borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
       child: Container(
         padding: const EdgeInsets.all(AppSpacing.sm),
@@ -200,7 +221,7 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
           ),
         ),
         child: Icon(
-          icon,
+          ChecklistIcons.iconFor(name),
           color: selected ? AppColors.primary : AppColors.textMuted,
         ),
       ),

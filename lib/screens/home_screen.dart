@@ -5,10 +5,9 @@ import '../models/checklist.dart';
 import '../models/dummy_data.dart';
 import '../providers/checklist_provider.dart';
 import '../routes.dart';
-import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
-import '../utils/app_text_styles.dart';
 import '../widgets/checklist_card.dart';
+import '../widgets/state_message.dart';
 import '../widgets/weather_banner.dart';
 
 /// First tab: the signed-in user's checklists from Firestore, as cards.
@@ -39,67 +38,74 @@ class HomeScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final checklists = context.watch<ChecklistProvider>().checklists;
+    final provider = context.watch<ChecklistProvider>();
+    final checklists = provider.checklists;
     final weather = dummyWeather[defaultCity];
+
+    // Today's tip for the default city chosen in Settings.
+    final banner = weather == null ? null : WeatherBanner(weather: weather);
+
+    final Widget? message;
+    if (provider.isLoading) {
+      message = const Center(child: CircularProgressIndicator());
+    } else if (provider.error != null) {
+      message = StateMessage.error(provider.error!, onRetry: provider.retry);
+    } else if (checklists.isEmpty) {
+      message = const StateMessage.empty(
+        'No checklists yet',
+        icon: Icons.checklist,
+        details: 'Tap + to create your first checklist.',
+      );
+    } else {
+      message = null;
+    }
 
     return Scaffold(
       appBar: AppBar(
         title: const Text('My Checklists'),
         automaticallyImplyLeading: false,
       ),
-      body: ListView(
-        // Extra bottom space so the last card is not hidden by the button.
-        padding: const EdgeInsets.fromLTRB(
-          AppSpacing.md,
-          AppSpacing.sm,
-          AppSpacing.md,
-          AppSpacing.xl * 3,
-        ),
-        children: [
-          // Today's tip for the default city chosen in Settings.
-          if (weather != null) ...[
-            WeatherBanner(weather: weather),
-            const SizedBox(height: AppSpacing.md),
-          ],
-          if (checklists.isEmpty)
-            const _EmptyState()
-          else
-            for (final checklist in checklists)
-              Padding(
-                padding: const EdgeInsets.only(bottom: AppSpacing.sm),
-                child: ChecklistCard(
-                  checklist: checklist,
-                  onTap: () => _openChecklist(context, checklist),
-                  onRemove: () => _deleteChecklist(context, checklist),
-                ),
+      body: message != null
+          ? Column(
+              children: [
+                if (banner != null)
+                  Padding(
+                    padding: const EdgeInsets.fromLTRB(
+                      AppSpacing.md,
+                      AppSpacing.sm,
+                      AppSpacing.md,
+                      0,
+                    ),
+                    child: banner,
+                  ),
+                Expanded(child: message),
+              ],
+            )
+          : ListView(
+              // Extra bottom space so the last card is not hidden by the button.
+              padding: const EdgeInsets.fromLTRB(
+                AppSpacing.md,
+                AppSpacing.sm,
+                AppSpacing.md,
+                AppSpacing.xl * 3,
               ),
-        ],
-      ),
+              children: [
+                if (banner != null) ...[
+                  banner,
+                  const SizedBox(height: AppSpacing.md),
+                ],
+                for (final checklist in checklists)
+                  Padding(
+                    padding: const EdgeInsets.only(bottom: AppSpacing.sm),
+                    child: ChecklistCard(
+                      checklist: checklist,
+                      onTap: () => _openChecklist(context, checklist),
+                      onRemove: () => _deleteChecklist(context, checklist),
+                    ),
+                  ),
+              ],
+            ),
       // The + button lives in MainShell so it moves up when a SnackBar shows.
-    );
-  }
-}
-
-class _EmptyState extends StatelessWidget {
-  const _EmptyState();
-
-  @override
-  Widget build(BuildContext context) {
-    return const Padding(
-      padding: EdgeInsets.symmetric(vertical: AppSpacing.xl),
-      child: Column(
-        children: [
-          Icon(Icons.checklist, size: 56, color: AppColors.textMuted),
-          SizedBox(height: AppSpacing.sm),
-          Text('No checklists yet', style: AppTextStyles.heading),
-          SizedBox(height: AppSpacing.xs),
-          Text(
-            'Tap + to create your first checklist.',
-            style: AppTextStyles.caption,
-            textAlign: TextAlign.center,
-          ),
-        ],
-      ),
     );
   }
 }

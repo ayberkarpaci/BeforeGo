@@ -134,6 +134,64 @@ void main() {
     expect(find.text('No checklists yet'), findsOneWidget);
   });
 
+  Future<void> pumpHomeWith(WidgetTester tester, FakeChecklistService service) {
+    return tester.pumpWidget(withChecklists(
+      MaterialApp(theme: AppTheme.light, home: const HomeScreen()),
+      service: service,
+    ));
+  }
+
+  testWidgets('Home shows a spinner while checklists load', (tester) async {
+    await pumpHomeWith(tester, FakeChecklistService()..neverLoads = true);
+    await tester.pump();
+
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.byType(ChecklistCard), findsNothing);
+  });
+
+  testWidgets('A new account sees the empty state', (tester) async {
+    await pumpHomeWith(tester, FakeChecklistService());
+    await tester.pumpAndSettle();
+
+    expect(find.text('No checklists yet'), findsOneWidget);
+    expect(find.text('Tap + to create your first checklist.'), findsOneWidget);
+  });
+
+  testWidgets('A failed load shows the error and can be retried',
+      (tester) async {
+    final service = FakeChecklistService(sampleChecklists)
+      ..loadError = offlineError();
+    await pumpHomeWith(tester, service);
+    await tester.pumpAndSettle();
+
+    expect(
+      find.text('Could not load your checklists. Check your internet connection.'),
+      findsOneWidget,
+    );
+    expect(find.byType(ChecklistCard), findsNothing);
+
+    service.loadError = null;
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+
+    expect(find.byType(ChecklistCard), findsNWidgets(sampleChecklists.length));
+  });
+
+  for (final size in const [Size(360, 640), Size(412, 915)]) {
+    testWidgets('Home error state has no overflow at ${size.width.toInt()}x${size.height.toInt()}',
+        (tester) async {
+      tester.view.physicalSize = size;
+      tester.view.devicePixelRatio = 1;
+      addTearDown(tester.view.reset);
+
+      await pumpHomeWith(
+          tester, FakeChecklistService()..loadError = offlineError());
+      await tester.pumpAndSettle();
+
+      expect(tester.takeException(), isNull);
+    });
+  }
+
   for (final size in const [Size(360, 640), Size(412, 915)]) {
     testWidgets('Home has no overflow at ${size.width.toInt()}x${size.height.toInt()}',
         (tester) async {

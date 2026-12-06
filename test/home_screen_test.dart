@@ -8,9 +8,13 @@ import 'package:before_go/utils/app_theme.dart';
 import 'package:before_go/widgets/checklist_card.dart';
 import 'package:before_go/widgets/weather_banner.dart';
 
+import 'helpers/fake_checklist_service.dart';
+
 Future<void> pumpHome(WidgetTester tester) async {
   await tester.pumpWidget(
-    MaterialApp(theme: AppTheme.light, home: const HomeScreen()),
+    withChecklists(
+      MaterialApp(theme: AppTheme.light, home: const HomeScreen()),
+    ),
   );
   await tester.pumpAndSettle();
 }
@@ -19,13 +23,13 @@ void main() {
   testWidgets('Home shows every checklist as a card', (tester) async {
     await pumpHome(tester);
 
-    expect(find.byType(ChecklistCard), findsNWidgets(dummyChecklists.length));
+    expect(find.byType(ChecklistCard), findsNWidgets(sampleChecklists.length));
     expect(find.text('Library'), findsOneWidget);
     expect(find.text('Istanbul · 5 items'), findsOneWidget);
     expect(find.text('2 often forgotten'), findsOneWidget);
     expect(
       find.textContaining('Last packed'),
-      findsNWidgets(dummyChecklists.length),
+      findsNWidgets(sampleChecklists.length),
     );
   });
 
@@ -43,7 +47,9 @@ void main() {
     addTearDown(() => defaultCity = originalDefault);
 
     await tester.pumpWidget(
-      MaterialApp(theme: AppTheme.light, home: const MainShell()),
+      withChecklists(
+        MaterialApp(theme: AppTheme.light, home: const MainShell()),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -58,26 +64,49 @@ void main() {
     expect(find.text('Take: Gloves and scarf'), findsOneWidget);
   });
 
-  testWidgets('Removing a checklist can be undone', (tester) async {
-    await pumpHome(tester);
+  testWidgets('Removing a checklist deletes it through the provider',
+      (tester) async {
+    final service = FakeChecklistService(sampleChecklists);
+    await tester.pumpWidget(withChecklists(
+      MaterialApp(theme: AppTheme.light, home: const HomeScreen()),
+      service: service,
+    ));
+    await tester.pumpAndSettle();
 
     await tester.tap(find.byTooltip('Remove checklist').first);
     await tester.pumpAndSettle();
 
     expect(find.text('Library'), findsNothing);
-    expect(find.text('“Library” removed'), findsOneWidget);
+    expect(find.text('“Library” deleted'), findsOneWidget);
+    expect(service.saved.map((c) => c.id), isNot(contains('library')));
+  });
 
-    await tester.tap(find.text('Undo'));
+  testWidgets('A failed delete keeps the checklist and shows the error',
+      (tester) async {
+    final service = FakeChecklistService(sampleChecklists)
+      ..writeError = offlineError();
+    await tester.pumpWidget(withChecklists(
+      MaterialApp(theme: AppTheme.light, home: const HomeScreen()),
+      service: service,
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Remove checklist').first);
     await tester.pumpAndSettle();
 
     expect(find.text('Library'), findsOneWidget);
-    expect(find.byType(ChecklistCard), findsNWidgets(dummyChecklists.length));
+    expect(
+      find.text('Could not delete the checklist. Check your internet connection.'),
+      findsOneWidget,
+    );
   });
 
-  testWidgets('The Undo bar does not cover the + button, which only shows on Home',
+  testWidgets('The delete SnackBar does not cover the + button, which only shows on Home',
       (tester) async {
     await tester.pumpWidget(
-      MaterialApp(theme: AppTheme.light, home: const MainShell()),
+      withChecklists(
+        MaterialApp(theme: AppTheme.light, home: const MainShell()),
+      ),
     );
     await tester.pumpAndSettle();
 
@@ -96,7 +125,7 @@ void main() {
   testWidgets('Home shows a message when every checklist is removed', (tester) async {
     await pumpHome(tester);
 
-    for (var i = 0; i < dummyChecklists.length; i++) {
+    for (var i = 0; i < sampleChecklists.length; i++) {
       await tester.tap(find.byTooltip('Remove checklist').first);
       await tester.pumpAndSettle();
     }

@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../models/checklist.dart';
 import '../models/dummy_data.dart';
+import '../providers/checklist_provider.dart';
 import '../routes.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
@@ -9,18 +11,11 @@ import '../utils/app_text_styles.dart';
 import '../widgets/checklist_card.dart';
 import '../widgets/weather_banner.dart';
 
-/// First tab: the user's checklists as cards.
-class HomeScreen extends StatefulWidget {
+/// First tab: the signed-in user's checklists from Firestore, as cards.
+class HomeScreen extends StatelessWidget {
   const HomeScreen({super.key});
 
-  @override
-  State<HomeScreen> createState() => _HomeScreenState();
-}
-
-class _HomeScreenState extends State<HomeScreen> {
-  final List<Checklist> _checklists = List.of(dummyChecklists);
-
-  void _openChecklist(Checklist checklist) {
+  void _openChecklist(BuildContext context, Checklist checklist) {
     Navigator.pushNamed(
       context,
       AppRoutes.checklistDetail,
@@ -28,25 +23,23 @@ class _HomeScreenState extends State<HomeScreen> {
     );
   }
 
-  void _removeChecklist(int index) {
-    final removed = _checklists[index];
-    setState(() => _checklists.removeAt(index));
+  Future<void> _deleteChecklist(
+    BuildContext context,
+    Checklist checklist,
+  ) async {
+    final messenger = ScaffoldMessenger.of(context);
+    final error = await context.read<ChecklistProvider>().delete(checklist.id);
 
-    ScaffoldMessenger.of(context)
+    messenger
       ..hideCurrentSnackBar()
       ..showSnackBar(
-        SnackBar(
-          content: Text('“${removed.title}” removed'),
-          action: SnackBarAction(
-            label: 'Undo',
-            onPressed: () => setState(() => _checklists.insert(index, removed)),
-          ),
-        ),
+        SnackBar(content: Text(error ?? '“${checklist.title}” deleted')),
       );
   }
 
   @override
   Widget build(BuildContext context) {
+    final checklists = context.watch<ChecklistProvider>().checklists;
     final weather = dummyWeather[defaultCity];
 
     return Scaffold(
@@ -68,16 +61,16 @@ class _HomeScreenState extends State<HomeScreen> {
             WeatherBanner(weather: weather),
             const SizedBox(height: AppSpacing.md),
           ],
-          if (_checklists.isEmpty)
+          if (checklists.isEmpty)
             const _EmptyState()
           else
-            for (var index = 0; index < _checklists.length; index++)
+            for (final checklist in checklists)
               Padding(
                 padding: const EdgeInsets.only(bottom: AppSpacing.sm),
                 child: ChecklistCard(
-                  checklist: _checklists[index],
-                  onTap: () => _openChecklist(_checklists[index]),
-                  onRemove: () => _removeChecklist(index),
+                  checklist: checklist,
+                  onTap: () => _openChecklist(context, checklist),
+                  onRemove: () => _deleteChecklist(context, checklist),
                 ),
               ),
         ],

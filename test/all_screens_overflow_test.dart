@@ -14,6 +14,8 @@ import 'package:before_go/screens/statistics_screen.dart';
 import 'package:before_go/screens/welcome_screen.dart';
 import 'package:before_go/utils/app_theme.dart';
 
+import 'helpers/fake_checklist_service.dart';
+
 /// Step 2.2 requires that no screen overflows on small or large phones in
 /// portrait mode, so every screen of the app is checked here at both sizes.
 void main() {
@@ -41,7 +43,9 @@ void main() {
         addTearDown(tester.view.reset);
 
         await tester.pumpWidget(
-          MaterialApp(theme: AppTheme.light, home: entry.value()),
+          withChecklists(
+            MaterialApp(theme: AppTheme.light, home: entry.value()),
+          ),
         );
         await tester.pumpAndSettle();
 

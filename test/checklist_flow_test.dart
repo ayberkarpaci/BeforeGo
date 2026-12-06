@@ -7,6 +7,8 @@ import 'package:before_go/routes.dart';
 import 'package:before_go/screens/main_shell.dart';
 import 'package:before_go/utils/app_theme.dart';
 
+import 'helpers/fake_checklist_service.dart';
+
 final Checklist gym = dummyChecklists.firstWhere((c) => c.id == 'gym');
 final Checklist trip = dummyChecklists.firstWhere((c) => c.id == 'weekend-trip');
 
@@ -19,10 +21,12 @@ Future<NavigatorState> openRoute(
 ) async {
   final navigatorKey = GlobalKey<NavigatorState>();
   await tester.pumpWidget(
-    MaterialApp(
-      navigatorKey: navigatorKey,
-      theme: AppTheme.light,
-      routes: AppRoutes.routes,
+    withChecklists(
+      MaterialApp(
+        navigatorKey: navigatorKey,
+        theme: AppTheme.light,
+        routes: AppRoutes.routes,
+      ),
     ),
   );
   navigatorKey.currentState!.pushNamed(route, arguments: checklist);

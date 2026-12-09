@@ -127,4 +127,38 @@ void main() {
       expect(find.text('Passwords do not match'), findsOneWidget);
     });
   });
+
+  group('SignUpScreen with Firebase Authentication', () {
+    Future<void> fillSignUp(WidgetTester tester, String email) async {
+      await tester.enterText(find.byType(TextFormField).at(0), 'Ayse Kaya');
+      await tester.enterText(find.byType(TextFormField).at(1), email);
+      await tester.enterText(find.byType(TextFormField).at(2), 'secret1');
+      await tester.enterText(find.byType(TextFormField).at(3), 'secret1');
+      final button = find.widgetWithText(FilledButton, 'Create account');
+      await tester.ensureVisible(button);
+      await tester.tap(button);
+      await tester.pumpAndSettle();
+    }
+
+    testWidgets('a used email shows a clear message', (tester) async {
+      final auth = FakeAuthService()..addAccount('ayse@example.com', 'secret1');
+      await tester.pumpWidget(_wrap(const SignUpScreen(), auth: auth));
+
+      await fillSignUp(tester, 'ayse@example.com');
+
+      expect(
+        find.text('An account with this email already exists'),
+        findsOneWidget,
+      );
+      expect(find.text('Home screen'), findsNothing);
+    });
+
+    testWidgets('a new account opens Home', (tester) async {
+      await tester.pumpWidget(_wrap(const SignUpScreen()));
+
+      await fillSignUp(tester, 'new@example.com');
+
+      expect(find.text('Home screen'), findsOneWidget);
+    });
+  });
 }

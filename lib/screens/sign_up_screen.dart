@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../providers/auth_provider.dart';
 import '../routes.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
 import '../widgets/app_text_field.dart';
+import '../widgets/form_error_text.dart';
 import '../widgets/primary_button.dart';
 
 class SignUpScreen extends StatefulWidget {
@@ -20,6 +23,10 @@ class _SignUpScreenState extends State<SignUpScreen> {
   final _passwordController = TextEditingController();
   final _confirmController = TextEditingController();
 
+  // Local to this screen, so setState is enough.
+  bool _submitting = false;
+  String? _authError;
+
   @override
   void dispose() {
     _nameController.dispose();
@@ -29,8 +36,27 @@ class _SignUpScreenState extends State<SignUpScreen> {
     super.dispose();
   }
 
-  void _createAccount() {
-    if (!_formKey.currentState!.validate()) return;
+  Future<void> _createAccount() async {
+    if (_submitting || !_formKey.currentState!.validate()) return;
+    setState(() {
+      _submitting = true;
+      _authError = null;
+    });
+
+    final error = await context.read<AuthProvider>().signUp(
+      _nameController.text,
+      _emailController.text,
+      _passwordController.text,
+    );
+    if (!mounted) return;
+
+    if (error != null) {
+      setState(() {
+        _submitting = false;
+        _authError = error;
+      });
+      return;
+    }
     Navigator.pushNamedAndRemoveUntil(
       context,
       AppRoutes.home,
@@ -99,9 +125,14 @@ class _SignUpScreenState extends State<SignUpScreen> {
                         onFieldSubmitted: (_) => _createAccount(),
                       ),
                       const SizedBox(height: AppSpacing.lg),
+                      if (_authError != null) ...[
+                        FormErrorText(_authError!),
+                        const SizedBox(height: AppSpacing.md),
+                      ],
                       PrimaryButton(
                         label: 'Create account',
                         onPressed: _createAccount,
+                        isLoading: _submitting,
                       ),
                       const SizedBox(height: AppSpacing.md),
                       Wrap(

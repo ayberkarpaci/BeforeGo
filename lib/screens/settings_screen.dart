@@ -1,6 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../models/dummy_data.dart';
+import '../providers/auth_provider.dart';
 import '../routes.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
@@ -56,6 +58,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
       ),
     );
     if (confirmed != true || !mounted) return;
+    await context.read<AuthProvider>().logOut();
+    if (!mounted) return;
+    // Removing every route means the back button cannot open Home again.
     Navigator.pushNamedAndRemoveUntil(context, AppRoutes.login, (route) => false);
   }
 
@@ -69,7 +74,10 @@ class _SettingsScreenState extends State<SettingsScreen> {
       body: ListView(
         padding: AppSpacing.page,
         children: [
-          const Text('Signed in as $dummyUserEmail', style: AppTextStyles.caption),
+          Text(
+            'Signed in as ${context.watch<AuthProvider>().user?.email ?? ''}',
+            style: AppTextStyles.caption,
+          ),
           const SizedBox(height: AppSpacing.lg),
           const _SectionLabel('Weather cities'),
           const Text(

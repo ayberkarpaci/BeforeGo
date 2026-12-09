@@ -5,6 +5,8 @@ import 'package:before_go/models/dummy_data.dart';
 import 'package:before_go/screens/settings_screen.dart';
 import 'package:before_go/utils/app_theme.dart';
 
+import 'helpers/fake_checklist_service.dart';
+
 Future<void> pumpSettings(WidgetTester tester) async {
   // Settings changes the shared city list, so put it back after each test.
   final originalCities = List.of(savedCities);
@@ -17,7 +19,9 @@ Future<void> pumpSettings(WidgetTester tester) async {
   });
 
   await tester.pumpWidget(
-    MaterialApp(theme: AppTheme.light, home: const SettingsScreen()),
+    withChecklists(
+      MaterialApp(theme: AppTheme.light, home: const SettingsScreen()),
+    ),
   );
   await tester.pumpAndSettle();
 }
@@ -41,7 +45,7 @@ void main() {
       expect(find.text(city), findsOneWidget);
     }
     expect(find.text('Default'), findsOneWidget);
-    expect(find.text('Signed in as $dummyUserEmail'), findsOneWidget);
+    expect(find.text('Signed in as test@example.com'), findsOneWidget);
   });
 
   testWidgets('Adding a city with an empty name shows an error', (tester) async {

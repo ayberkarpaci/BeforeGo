@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 
+import 'screens/auth_gate.dart';
 import 'screens/checklist_detail_screen.dart';
 import 'screens/checklist_form_screen.dart';
 import 'screens/forgot_password_screen.dart';
@@ -8,7 +9,6 @@ import 'screens/login_screen.dart';
 import 'screens/main_shell.dart';
 import 'screens/packing_screen.dart';
 import 'screens/sign_up_screen.dart';
-import 'screens/welcome_screen.dart';
 
 /// Route names for every screen. Statistics and Settings are tabs inside
 /// [MainShell], so they do not have their own route.
@@ -30,7 +30,8 @@ class AppRoutes {
   static const String forgotReport = '/forgot-report';
 
   static Map<String, WidgetBuilder> get routes => {
-        welcome: (_) => const WelcomeScreen(),
+        // Shows Home when a session is saved, otherwise the Welcome screen.
+        welcome: (_) => const AuthGate(),
         login: (_) => const LoginScreen(),
         signUp: (_) => const SignUpScreen(),
         forgotPassword: (_) => const ForgotPasswordScreen(),

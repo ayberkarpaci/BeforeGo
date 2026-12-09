@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:before_go/main.dart';
+import 'package:before_go/models/app_user.dart';
 
 import 'helpers/fake_auth_service.dart';
 import 'helpers/fake_checklist_service.dart';
@@ -14,6 +15,7 @@ BeforeGoApp _app([FakeAuthService? auth]) => BeforeGoApp(
 void main() {
   testWidgets('App starts on the welcome screen', (WidgetTester tester) async {
     await tester.pumpWidget(_app());
+    await tester.pump();
 
     expect(find.text('BeforeGo'), findsOneWidget);
     expect(find.text('Log in'), findsOneWidget);
@@ -25,6 +27,7 @@ void main() {
   ) async {
     final auth = FakeAuthService()..addAccount('ayse@example.com', 'secret1');
     await tester.pumpWidget(_app(auth));
+    await tester.pump();
 
     await tester.tap(find.text('Log in'));
     await tester.pumpAndSettle();
@@ -38,5 +41,25 @@ void main() {
 
     expect(find.text('Checklists'), findsOneWidget);
     expect(find.text('Settings'), findsWidgets);
+  });
+
+  testWidgets('A saved session opens Home without logging in', (tester) async {
+    final auth = FakeAuthService(
+      signedIn: const AppUser(id: 'u1', email: 'ayse@example.com'),
+    );
+    await tester.pumpWidget(_app(auth));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Checklists'), findsOneWidget);
+    expect(find.text('Create an account'), findsNothing);
+  });
+
+  testWidgets('A spinner shows while the session is checked', (tester) async {
+    final auth = FakeAuthService()..neverReportsSession = true;
+    await tester.pumpWidget(_app(auth));
+    await tester.pump();
+
+    expect(find.byType(CircularProgressIndicator), findsOneWidget);
+    expect(find.text('Create an account'), findsNothing);
   });
 }

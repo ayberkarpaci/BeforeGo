@@ -4,8 +4,10 @@ import 'package:provider/provider.dart';
 import 'package:provider/single_child_widget.dart';
 
 import 'firebase_options.dart';
+import 'providers/auth_provider.dart';
 import 'providers/checklist_provider.dart';
 import 'routes.dart';
+import 'services/auth_service.dart';
 import 'services/checklist_service.dart';
 import 'utils/app_theme.dart';
 
@@ -16,7 +18,11 @@ Future<void> main() async {
 }
 
 class BeforeGoApp extends StatelessWidget {
-  const BeforeGoApp({super.key});
+  const BeforeGoApp({super.key, this.authService, this.checklistService});
+
+  /// Tests pass fake services here so the app runs without Firebase.
+  final AuthService? authService;
+  final ChecklistService? checklistService;
 
   /// App-wide state shared by several screens (signed-in user, checklists,
   /// sessions, settings, weather). Add your provider here when you push it,
@@ -24,14 +30,17 @@ class BeforeGoApp extends StatelessWidget {
   /// `ChangeNotifierProvider(create: (_) => AuthProvider(AuthService())),`
   /// Providers that depend on the signed-in user use
   /// `ChangeNotifierProxyProvider<AuthProvider, ...>`.
-  static List<SingleChildWidget> get providers => [
-        // Gets the signed-in user's uid through setUser. When AuthProvider is
-        // added this becomes ChangeNotifierProxyProvider<AuthProvider,
-        // ChecklistProvider> with update: (_, auth, p) => p!..setUser(auth.user?.id).
-        ChangeNotifierProvider(
-          create: (_) => ChecklistProvider(ChecklistService()),
-        ),
-      ];
+  List<SingleChildWidget> get providers => [
+    ChangeNotifierProvider(
+      create: (_) => AuthProvider(authService ?? AuthService()),
+    ),
+    // Gets the signed-in user's uid through setUser, so it reloads after
+    // log in and clears after log out.
+    ChangeNotifierProxyProvider<AuthProvider, ChecklistProvider>(
+      create: (_) => ChecklistProvider(checklistService ?? ChecklistService()),
+      update: (_, auth, checklists) => checklists!..setUser(auth.user?.id),
+    ),
+  ];
 
   @override
   Widget build(BuildContext context) {

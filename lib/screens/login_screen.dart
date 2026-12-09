@@ -1,9 +1,12 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../providers/auth_provider.dart';
 import '../routes.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
 import '../widgets/app_text_field.dart';
+import '../widgets/form_error_text.dart';
 import '../widgets/primary_button.dart';
 
 class LoginScreen extends StatefulWidget {
@@ -18,6 +21,10 @@ class _LoginScreenState extends State<LoginScreen> {
   final _emailController = TextEditingController();
   final _passwordController = TextEditingController();
 
+  // Local to this screen, so setState is enough.
+  bool _submitting = false;
+  String? _authError;
+
   @override
   void dispose() {
     _emailController.dispose();
@@ -25,8 +32,26 @@ class _LoginScreenState extends State<LoginScreen> {
     super.dispose();
   }
 
-  void _logIn() {
-    if (!_formKey.currentState!.validate()) return;
+  Future<void> _logIn() async {
+    if (_submitting || !_formKey.currentState!.validate()) return;
+    setState(() {
+      _submitting = true;
+      _authError = null;
+    });
+
+    final error = await context.read<AuthProvider>().logIn(
+      _emailController.text,
+      _passwordController.text,
+    );
+    if (!mounted) return;
+
+    if (error != null) {
+      setState(() {
+        _submitting = false;
+        _authError = error;
+      });
+      return;
+    }
     Navigator.pushNamedAndRemoveUntil(
       context,
       AppRoutes.home,
@@ -88,8 +113,16 @@ class _LoginScreenState extends State<LoginScreen> {
                           child: const Text('Forgot password?'),
                         ),
                       ),
-                      const SizedBox(height: AppSpacing.sm),
-                      PrimaryButton(label: 'Log in', onPressed: _logIn),
+                      if (_authError != null) ...[
+                        FormErrorText(_authError!),
+                        const SizedBox(height: AppSpacing.md),
+                      ] else
+                        const SizedBox(height: AppSpacing.sm),
+                      PrimaryButton(
+                        label: 'Log in',
+                        onPressed: _logIn,
+                        isLoading: _submitting,
+                      ),
                       const SizedBox(height: AppSpacing.md),
                       Wrap(
                         alignment: WrapAlignment.center,

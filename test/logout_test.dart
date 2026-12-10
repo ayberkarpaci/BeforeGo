@@ -4,11 +4,13 @@ import 'package:provider/provider.dart';
 
 import 'package:before_go/models/app_user.dart';
 import 'package:before_go/providers/auth_provider.dart';
+import 'package:before_go/providers/settings_provider.dart';
 import 'package:before_go/routes.dart';
 import 'package:before_go/screens/settings_screen.dart';
 import 'package:before_go/utils/app_theme.dart';
 
 import 'helpers/fake_auth_service.dart';
+import 'helpers/fake_settings_service.dart';
 
 void main() {
   testWidgets('Log out signs out and opens Login with no way back', (
@@ -22,8 +24,13 @@ void main() {
     final navigatorKey = GlobalKey<NavigatorState>();
 
     await tester.pumpWidget(
-      ChangeNotifierProvider.value(
-        value: auth,
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: auth),
+          ChangeNotifierProvider(
+            create: (_) => SettingsProvider(FakeSettingsService()),
+          ),
+        ],
         child: MaterialApp(
           navigatorKey: navigatorKey,
           theme: AppTheme.light,
@@ -62,8 +69,13 @@ void main() {
       ),
     );
     await tester.pumpWidget(
-      ChangeNotifierProvider.value(
-        value: auth,
+      MultiProvider(
+        providers: [
+          ChangeNotifierProvider.value(value: auth),
+          ChangeNotifierProvider(
+            create: (_) => SettingsProvider(FakeSettingsService()),
+          ),
+        ],
         child: MaterialApp(theme: AppTheme.light, home: const SettingsScreen()),
       ),
     );

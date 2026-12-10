@@ -5,12 +5,14 @@ import 'package:before_go/models/checklist.dart';
 import 'package:before_go/models/checklist_item.dart';
 import 'package:before_go/providers/auth_provider.dart';
 import 'package:before_go/providers/checklist_provider.dart';
+import 'package:before_go/providers/settings_provider.dart';
 import 'package:before_go/services/checklist_service.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
 import 'fake_auth_service.dart';
+import 'fake_settings_service.dart';
 
 /// Checklists kept in memory instead of Firestore, so widget tests can use
 /// ChecklistProvider without Firebase. Every write sends the new list to
@@ -98,8 +100,13 @@ FirebaseException offlineError() =>
     FirebaseException(plugin: 'cloud_firestore', code: 'unavailable');
 
 /// Puts a ChecklistProvider backed by [service] above [child], signed in as
-/// a test user. Defaults to [sampleChecklists].
-Widget withChecklists(Widget child, {FakeChecklistService? service}) {
+/// a test user. Defaults to [sampleChecklists]. Saved cities come from
+/// [settings] (Istanbul, Tekirdağ and Ankara by default).
+Widget withChecklists(
+  Widget child, {
+  FakeChecklistService? service,
+  FakeSettingsService? settings,
+}) {
   // The real app always has AuthProvider above ChecklistProvider, and the
   // start route (AuthGate) reads it, so tests get a signed-in test user too.
   return MultiProvider(
@@ -113,6 +120,9 @@ Widget withChecklists(Widget child, {FakeChecklistService? service}) {
         create: (_) =>
             ChecklistProvider(service ?? FakeChecklistService(sampleChecklists))
               ..setUser('test-user'),
+      ),
+      ChangeNotifierProvider(
+        create: (_) => SettingsProvider(settings ?? FakeSettingsService()),
       ),
     ],
     child: child,

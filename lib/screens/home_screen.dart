@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/checklist.dart';
 import '../models/dummy_data.dart';
 import '../providers/checklist_provider.dart';
+import '../providers/settings_provider.dart';
 import '../routes.dart';
 import '../utils/app_spacing.dart';
 import '../widgets/checklist_card.dart';
@@ -58,6 +59,7 @@ class HomeScreen extends StatelessWidget {
   Widget build(BuildContext context) {
     final provider = context.watch<ChecklistProvider>();
     final checklists = provider.checklists;
+    final defaultCity = context.watch<SettingsProvider>().defaultCity;
     final weather = dummyWeather[defaultCity];
 
     // Today's tip for the default city chosen in Settings.

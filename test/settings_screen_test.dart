@@ -1,29 +1,30 @@
 import 'package:flutter/material.dart';
+import 'package:flutter/services.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:before_go/models/dummy_data.dart';
 import 'package:before_go/screens/settings_screen.dart';
 import 'package:before_go/utils/app_theme.dart';
 
 import 'helpers/fake_checklist_service.dart';
+import 'helpers/fake_settings_service.dart';
 
-Future<void> pumpSettings(WidgetTester tester) async {
-  // Settings changes the shared city list, so put it back after each test.
-  final originalCities = List.of(savedCities);
-  final originalDefault = defaultCity;
-  addTearDown(() {
-    savedCities
-      ..clear()
-      ..addAll(originalCities);
-    defaultCity = originalDefault;
-  });
-
+/// Opens Settings with [settings] as the saved cities on the device.
+Future<FakeSettingsService> pumpSettings(
+  WidgetTester tester, {
+  FakeSettingsService? settings,
+}) async {
+  final service = settings ?? FakeSettingsService();
   await tester.pumpWidget(
     withChecklists(
-      MaterialApp(theme: AppTheme.light, home: const SettingsScreen()),
+      MaterialApp(
+        theme: AppTheme.light,
+        home: const Scaffold(body: SettingsScreen()),
+      ),
+      settings: service,
     ),
   );
   await tester.pumpAndSettle();
+  return service;
 }
 
 Future<void> openAddCityDialog(WidgetTester tester) async {
@@ -38,13 +39,19 @@ Future<void> submitCity(WidgetTester tester, String name) async {
 }
 
 void main() {
-  testWidgets('Settings lists the saved cities and marks the default', (tester) async {
-    await pumpSettings(tester);
+  testWidgets('Settings shows the cities saved on the device', (tester) async {
+    await pumpSettings(
+      tester,
+      settings: FakeSettingsService(
+        cities: ['Izmir', 'Bursa'],
+        defaultCity: 'Bursa',
+      ),
+    );
 
-    for (final city in savedCities) {
-      expect(find.text(city), findsOneWidget);
-    }
+    expect(find.text('Izmir'), findsOneWidget);
+    expect(find.text('Bursa'), findsOneWidget);
     expect(find.text('Default'), findsOneWidget);
+    expect(find.byIcon(Icons.star), findsOneWidget);
     expect(find.text('Signed in as test@example.com'), findsOneWidget);
   });
 
@@ -67,35 +74,85 @@ void main() {
     expect(find.text('This city is already saved'), findsOneWidget);
   });
 
-  testWidgets('A valid city is added to the list', (tester) async {
-    await pumpSettings(tester);
+  testWidgets('A valid city is saved and confirmed with a SnackBar',
+      (tester) async {
+    final service = await pumpSettings(tester);
     await openAddCityDialog(tester);
 
     await submitCity(tester, 'Izmir');
 
     expect(find.byType(AlertDialog), findsNothing);
     expect(find.text('Izmir'), findsOneWidget);
-    expect(savedCities, contains('Izmir'));
+    expect(find.text('“Izmir” added'), findsOneWidget);
+    expect(service.cities, contains('Izmir'));
   });
 
-  testWidgets('Tapping a city makes it the default', (tester) async {
-    await pumpSettings(tester);
+  testWidgets('Tapping a city saves it as the default', (tester) async {
+    final service = await pumpSettings(tester);
 
     await tester.tap(find.text('Ankara'));
     await tester.pumpAndSettle();
 
-    expect(defaultCity, 'Ankara');
+    expect(service.defaultCity, 'Ankara');
+    expect(find.text('Ankara is now the default city'), findsOneWidget);
   });
 
   testWidgets('Removing the default city moves the default to the next city',
       (tester) async {
-    await pumpSettings(tester);
+    final service = await pumpSettings(tester);
 
     await tester.tap(find.byTooltip('Remove Istanbul'));
     await tester.pumpAndSettle();
 
     expect(find.text('Istanbul'), findsNothing);
-    expect(defaultCity, savedCities.first);
+    expect(find.text('“Istanbul” removed'), findsOneWidget);
+    expect(service.cities, ['Tekirdağ', 'Ankara']);
+    expect(service.defaultCity, 'Tekirdağ');
+  });
+
+  testWidgets('The last city cannot be removed', (tester) async {
+    await pumpSettings(
+      tester,
+      settings: FakeSettingsService(cities: ['Istanbul']),
+    );
+
+    final button = tester.widget<IconButton>(
+      find.widgetWithIcon(IconButton, Icons.close),
+    );
+    expect(button.onPressed, isNull);
+  });
+
+  testWidgets('A failed save keeps the old cities and shows the error',
+      (tester) async {
+    final service = FakeSettingsService()
+      ..saveError = PlatformException(code: 'write-failed');
+    await pumpSettings(tester, settings: service);
+
+    await tester.tap(find.byTooltip('Remove Istanbul'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Istanbul'), findsOneWidget);
+    expect(
+      find.text('Could not save your cities. Please try again.'),
+      findsOneWidget,
+    );
+    expect(service.cities, contains('Istanbul'));
+  });
+
+  testWidgets('A failed load shows the error and can be retried',
+      (tester) async {
+    final service = FakeSettingsService(cities: ['Izmir'])
+      ..loadError = PlatformException(code: 'read-failed');
+    await pumpSettings(tester, settings: service);
+
+    expect(find.text('Could not load your saved cities.'), findsOneWidget);
+
+    service.loadError = null;
+    await tester.tap(find.text('Try again'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Could not load your saved cities.'), findsNothing);
+    expect(find.text('Izmir'), findsOneWidget);
   });
 
   testWidgets('Log out asks for confirmation first', (tester) async {

@@ -1,8 +1,8 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
-import '../models/dummy_data.dart';
 import '../providers/auth_provider.dart';
+import '../providers/settings_provider.dart';
 import '../routes.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
@@ -22,19 +22,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
   bool _darkModeOn = false;
 
   Future<void> _addCity() async {
+    final settings = context.read<SettingsProvider>();
     final city = await showDialog<String>(
       context: context,
-      builder: (context) => const _AddCityDialog(),
+      builder: (context) => _AddCityDialog(isSaved: settings.hasCity),
     );
     if (city == null || !mounted) return;
-    setState(() => savedCities.add(city));
+    final error = await settings.addCity(city);
+    _showResult(error ?? '“$city” added');
   }
 
-  void _removeCity(String city) {
-    setState(() {
-      savedCities.remove(city);
-      if (defaultCity == city) defaultCity = savedCities.first;
-    });
+  Future<void> _removeCity(String city) async {
+    final error = await context.read<SettingsProvider>().removeCity(city);
+    _showResult(error ?? '“$city” removed');
+  }
+
+  Future<void> _setDefaultCity(String city) async {
+    final settings = context.read<SettingsProvider>();
+    if (city == settings.defaultCity) return;
+    final error = await settings.setDefaultCity(city);
+    _showResult(error ?? '$city is now the default city');
+  }
+
+  void _showResult(String message) {
+    if (!mounted) return;
+    ScaffoldMessenger.of(context)
+      ..hideCurrentSnackBar()
+      ..showSnackBar(SnackBar(content: Text(message)));
   }
 
   Future<void> _confirmLogOut() async {
@@ -66,6 +80,9 @@ class _SettingsScreenState extends State<SettingsScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final settings = context.watch<SettingsProvider>();
+    final cities = settings.cities;
+
     return Scaffold(
       appBar: AppBar(
         title: const Text('Settings'),
@@ -86,26 +103,33 @@ class _SettingsScreenState extends State<SettingsScreen> {
             style: AppTextStyles.caption,
           ),
           const SizedBox(height: AppSpacing.sm),
+          if (settings.error != null)
+            _LoadErrorCard(message: settings.error!, onRetry: settings.load),
           Card(
-            child: Column(
-              children: [
-                for (final city in savedCities) ...[
-                  _CityTile(
-                    city: city,
-                    isDefault: city == defaultCity,
-                    canRemove: savedCities.length > 1,
-                    onSelect: () => setState(() => defaultCity = city),
-                    onRemove: () => _removeCity(city),
+            child: !settings.isLoaded
+                ? const Padding(
+                    padding: EdgeInsets.all(AppSpacing.lg),
+                    child: Center(child: CircularProgressIndicator()),
+                  )
+                : Column(
+                    children: [
+                      for (final city in cities) ...[
+                        _CityTile(
+                          city: city,
+                          isDefault: city == settings.defaultCity,
+                          canRemove: cities.length > 1,
+                          onSelect: () => _setDefaultCity(city),
+                          onRemove: () => _removeCity(city),
+                        ),
+                        if (city != cities.last) const Divider(),
+                      ],
+                    ],
                   ),
-                  if (city != savedCities.last) const Divider(),
-                ],
-              ],
-            ),
           ),
           Align(
             alignment: Alignment.centerLeft,
             child: TextButton.icon(
-              onPressed: _addCity,
+              onPressed: settings.isLoaded ? _addCity : null,
               icon: const Icon(Icons.add),
               label: const Text('Add city'),
             ),
@@ -153,6 +177,25 @@ class _SectionLabel extends StatelessWidget {
   }
 }
 
+/// Shown above the city list when the saved cities could not be read.
+class _LoadErrorCard extends StatelessWidget {
+  final String message;
+  final VoidCallback onRetry;
+
+  const _LoadErrorCard({required this.message, required this.onRetry});
+
+  @override
+  Widget build(BuildContext context) {
+    return Card(
+      child: ListTile(
+        leading: const Icon(Icons.cloud_off_outlined, color: AppColors.error),
+        title: Text(message, style: AppTextStyles.body),
+        trailing: TextButton(onPressed: onRetry, child: const Text('Try again')),
+      ),
+    );
+  }
+}
+
 class _CityTile extends StatelessWidget {
   final String city;
   final bool isDefault;
@@ -189,7 +232,10 @@ class _CityTile extends StatelessWidget {
 
 /// Asks for a city name and returns it, or null when cancelled.
 class _AddCityDialog extends StatefulWidget {
-  const _AddCityDialog();
+  /// Whether a city with this name (any letter case) is already saved.
+  final bool Function(String name) isSaved;
+
+  const _AddCityDialog({required this.isSaved});
 
   @override
   State<_AddCityDialog> createState() => _AddCityDialogState();
@@ -208,9 +254,7 @@ class _AddCityDialogState extends State<_AddCityDialog> {
   String? _validate(String? value) {
     final name = value?.trim() ?? '';
     if (name.isEmpty) return 'Please enter a city name';
-    final alreadySaved =
-        savedCities.any((city) => city.toLowerCase() == name.toLowerCase());
-    if (alreadySaved) return 'This city is already saved';
+    if (widget.isSaved(name)) return 'This city is already saved';
     return null;
   }
 

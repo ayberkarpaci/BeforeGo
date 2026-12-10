@@ -1,7 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
-import 'package:before_go/models/dummy_data.dart';
 import 'package:before_go/screens/home_screen.dart';
 import 'package:before_go/screens/main_shell.dart';
 import 'package:before_go/utils/app_theme.dart';
@@ -43,9 +42,6 @@ void main() {
 
   testWidgets('Choosing a new default city in Settings updates the Home tip',
       (tester) async {
-    final originalDefault = defaultCity;
-    addTearDown(() => defaultCity = originalDefault);
-
     await tester.pumpWidget(
       withChecklists(
         MaterialApp(theme: AppTheme.light, home: const MainShell()),

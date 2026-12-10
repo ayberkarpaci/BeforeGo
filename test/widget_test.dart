@@ -6,10 +6,12 @@ import 'package:before_go/models/app_user.dart';
 
 import 'helpers/fake_auth_service.dart';
 import 'helpers/fake_checklist_service.dart';
+import 'helpers/fake_settings_service.dart';
 
 BeforeGoApp _app([FakeAuthService? auth]) => BeforeGoApp(
   authService: auth ?? FakeAuthService(),
   checklistService: FakeChecklistService(),
+  settingsService: FakeSettingsService(),
 );
 
 void main() {

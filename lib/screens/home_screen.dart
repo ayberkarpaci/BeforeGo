@@ -27,13 +27,31 @@ class HomeScreen extends StatelessWidget {
     Checklist checklist,
   ) async {
     final messenger = ScaffoldMessenger.of(context);
-    final error = await context.read<ChecklistProvider>().delete(checklist.id);
+    final checklists = context.read<ChecklistProvider>();
+    final error = await checklists.delete(checklist.id);
 
-    messenger
-      ..hideCurrentSnackBar()
-      ..showSnackBar(
-        SnackBar(content: Text(error ?? '“${checklist.title}” deleted')),
-      );
+    messenger.hideCurrentSnackBar();
+    if (error != null) {
+      messenger.showSnackBar(SnackBar(content: Text(error)));
+      return;
+    }
+    messenger.showSnackBar(
+      SnackBar(
+        content: Text('“${checklist.title}” deleted'),
+        action: SnackBarAction(
+          label: 'Undo',
+          // Writes the checklist back with its old id, items and counts.
+          onPressed: () async {
+            final restoreError = await checklists.restore(checklist);
+            messenger.showSnackBar(
+              SnackBar(
+                content: Text(restoreError ?? '“${checklist.title}” is back'),
+              ),
+            );
+          },
+        ),
+      ),
+    );
   }
 
   @override

@@ -81,6 +81,27 @@ void main() {
     expect(service.saved.map((c) => c.id), isNot(contains('library')));
   });
 
+  testWidgets('Undo brings a deleted checklist back with its items',
+      (tester) async {
+    final service = FakeChecklistService(sampleChecklists);
+    await tester.pumpWidget(withChecklists(
+      MaterialApp(theme: AppTheme.light, home: const HomeScreen()),
+      service: service,
+    ));
+    await tester.pumpAndSettle();
+
+    await tester.tap(find.byTooltip('Remove checklist').first);
+    await tester.pumpAndSettle();
+    await tester.tap(find.text('Undo'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Library'), findsOneWidget);
+    expect(find.text('“Library” is back'), findsOneWidget);
+    expect(find.byType(ChecklistCard), findsNWidgets(sampleChecklists.length));
+    final restored = service.saved.firstWhere((c) => c.id == 'library');
+    expect(restored.items.length, sampleChecklists.first.items.length);
+  });
+
   testWidgets('A failed delete keeps the checklist and shows the error',
       (tester) async {
     final service = FakeChecklistService(sampleChecklists)

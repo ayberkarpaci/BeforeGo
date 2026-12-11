@@ -4,8 +4,8 @@ import 'package:provider/provider.dart';
 import '../models/checklist.dart';
 import '../models/checklist_icons.dart';
 import '../models/checklist_item.dart';
-import '../models/dummy_data.dart';
 import '../providers/checklist_provider.dart';
+import '../providers/settings_provider.dart';
 import '../routes.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
@@ -30,7 +30,7 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
   bool _showItemsError = false;
   bool _saving = false;
   Checklist? _checklist;
-  String _city = defaultCity;
+  String _city = '';
   bool _loaded = false;
 
   @override
@@ -38,6 +38,9 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
     super.didChangeDependencies();
     if (_loaded) return;
     _loaded = true;
+
+    final settings = context.read<SettingsProvider>();
+    _city = settings.defaultCity;
 
     _checklist = ModalRoute.of(context)?.settings.arguments as Checklist?;
     if (_checklist != null) {
@@ -48,7 +51,7 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
     }
 
     // The checklist's city may have been removed in Settings since it was made.
-    if (!savedCities.contains(_city)) _city = defaultCity;
+    if (!settings.cities.contains(_city)) _city = settings.defaultCity;
   }
 
   @override

@@ -1,6 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
-import '../models/dummy_data.dart';
+import '../providers/settings_provider.dart';
 
 class CityDropdown extends StatelessWidget {
   final String value;
@@ -14,11 +15,13 @@ class CityDropdown extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
+    final cities = context.watch<SettingsProvider>().cities;
+
     return DropdownButtonFormField<String>(
       initialValue: value,
       decoration: const InputDecoration(labelText: 'Weather city'),
       items: [
-        for (final city in savedCities)
+        for (final city in cities)
           DropdownMenuItem(value: city, child: Text(city)),
       ],
       onChanged: (city) {

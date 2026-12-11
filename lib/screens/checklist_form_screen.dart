@@ -28,6 +28,7 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
   final _itemController = TextEditingController();
   final List<ChecklistItem> _items = [];
   bool _showItemsError = false;
+  bool _saving = false;
   Checklist? _checklist;
   String _city = defaultCity;
   bool _loaded = false;
@@ -78,6 +79,7 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
 
     final name = _nameController.text.trim();
     final provider = context.read<ChecklistProvider>();
+    setState(() => _saving = true);
     final error = _checklist == null
         ? await provider.add(_newChecklist(name))
         : await provider.update(_checklist!.copyWith(
@@ -87,32 +89,18 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
             items: List.of(_items),
           ));
     if (!mounted) return;
-    if (error != null) {
-      ScaffoldMessenger.of(context)
-          .showSnackBar(SnackBar(content: Text(error)));
-      return;
-    }
+    setState(() => _saving = false);
 
-    showDialog(
-      context: context,
-      builder: (dialogContext) => AlertDialog(
-        title: const Text('Checklist saved'),
-        content: Text(
-          '"$name" was ${_checklist == null ? 'added' : 'updated'} '
-          'with ${_items.length} items.',
-        ),
-        actions: [
-          TextButton(
-            onPressed: () => Navigator.pushNamedAndRemoveUntil(
-              dialogContext,
-              AppRoutes.home,
-              (route) => false,
-            ),
-            child: const Text('OK'),
-          ),
-        ],
-      ),
+    ScaffoldMessenger.of(context).showSnackBar(
+      SnackBar(content: Text(error ?? 'Checklist saved')),
     );
+    if (error == null) {
+      Navigator.pushNamedAndRemoveUntil(
+        context,
+        AppRoutes.home,
+        (route) => false,
+      );
+    }
   }
 
   Checklist _newChecklist(String name) {
@@ -200,7 +188,11 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
                 ),
               ),
             const SizedBox(height: AppSpacing.lg),
-            PrimaryButton(label: 'Save', onPressed: _save),
+            PrimaryButton(
+              label: 'Save',
+              onPressed: _save,
+              isLoading: _saving,
+            ),
           ],
         ),
       ),

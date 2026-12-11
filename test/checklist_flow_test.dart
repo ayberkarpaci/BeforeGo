@@ -99,7 +99,7 @@ void main() {
     expect(find.text(defaultCity), findsOneWidget);
   });
 
-  testWidgets('Saving an edited checklist says it was updated', (tester) async {
+  testWidgets('Saving an edited checklist shows a SnackBar and goes home', (tester) async {
     await openRoute(tester, AppRoutes.checklistForm, gym);
 
     await tester.scrollUntilVisible(
@@ -111,6 +111,6 @@ void main() {
     await tester.pumpAndSettle();
 
     expect(find.text('Checklist saved'), findsOneWidget);
-    expect(find.text('"Gym" was updated with ${gym.items.length} items.'), findsOneWidget);
+    expect(find.text('Edit Checklist'), findsNothing);
   });
 }

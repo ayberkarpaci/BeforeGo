@@ -1,7 +1,9 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
 import '../models/checklist.dart';
 import '../models/dummy_data.dart';
+import '../providers/checklist_provider.dart';
 import '../routes.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_date_utils.dart';
@@ -16,9 +18,11 @@ class ChecklistDetailScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    final checklist =
+    final argument =
         ModalRoute.of(context)?.settings.arguments as Checklist? ??
             dummyChecklists.first;
+    final checklist =
+        context.watch<ChecklistProvider>().byId(argument.id) ?? argument;
 
     return Scaffold(
       appBar: AppBar(

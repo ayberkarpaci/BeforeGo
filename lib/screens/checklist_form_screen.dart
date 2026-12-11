@@ -26,7 +26,7 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _itemController = TextEditingController();
-  final List<String> _items = [];
+  final List<ChecklistItem> _items = [];
   bool _showItemsError = false;
   Checklist? _checklist;
   String _city = defaultCity;
@@ -43,9 +43,7 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
       _nameController.text = _checklist!.title;
       _city = _checklist!.city;
       _iconName = _checklist!.iconName;
-      for (final item in _checklist!.items) {
-        _items.add(item.name);
-      }
+      _items.addAll(_checklist!.items);
     }
 
     // The checklist's city may have been removed in Settings since it was made.
@@ -64,7 +62,10 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
     if (name.isEmpty) return;
 
     setState(() {
-      _items.add(name);
+      _items.add(ChecklistItem(
+        id: '${DateTime.now().microsecondsSinceEpoch}',
+        name: name,
+      ));
       _itemController.clear();
       _showItemsError = false;
     });
@@ -76,15 +77,20 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
     if (!formOk || _items.isEmpty) return;
 
     final name = _nameController.text.trim();
-    if (_checklist == null) {
-      final error =
-          await context.read<ChecklistProvider>().add(_newChecklist(name));
-      if (!mounted) return;
-      if (error != null) {
-        ScaffoldMessenger.of(context)
-            .showSnackBar(SnackBar(content: Text(error)));
-        return;
-      }
+    final provider = context.read<ChecklistProvider>();
+    final error = _checklist == null
+        ? await provider.add(_newChecklist(name))
+        : await provider.update(_checklist!.copyWith(
+            title: name,
+            city: _city,
+            iconName: _iconName,
+            items: List.of(_items),
+          ));
+    if (!mounted) return;
+    if (error != null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error)));
+      return;
     }
 
     showDialog(
@@ -110,16 +116,12 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
   }
 
   Checklist _newChecklist(String name) {
-    final now = DateTime.now().microsecondsSinceEpoch;
     return Checklist(
       id: '',
       title: name,
       city: _city,
       iconName: _iconName,
-      items: [
-        for (var i = 0; i < _items.length; i++)
-          ChecklistItem(id: '$now-$i', name: _items[i]),
-      ],
+      items: List.of(_items),
     );
   }
 
@@ -184,7 +186,7 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
               children: [
                 for (var i = 0; i < _items.length; i++)
                   Chip(
-                    label: Text(_items[i]),
+                    label: Text(_items[i].name),
                     onDeleted: () => setState(() => _items.removeAt(i)),
                   ),
               ],

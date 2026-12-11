@@ -1,5 +1,7 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
 
+import '../providers/auth_provider.dart';
 import '../routes.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
@@ -16,6 +18,7 @@ class ForgotPasswordScreen extends StatefulWidget {
 class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
   final _formKey = GlobalKey<FormState>();
   final _emailController = TextEditingController();
+  bool _sending = false;
 
   @override
   void dispose() {
@@ -23,8 +26,21 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
     super.dispose();
   }
 
-  void _sendLink() {
+  Future<void> _sendLink() async {
     if (!_formKey.currentState!.validate()) return;
+
+    setState(() => _sending = true);
+    final error = await context
+        .read<AuthProvider>()
+        .sendPasswordReset(_emailController.text.trim());
+    if (!mounted) return;
+    setState(() => _sending = false);
+
+    if (error != null) {
+      ScaffoldMessenger.of(context)
+          .showSnackBar(SnackBar(content: Text(error)));
+      return;
+    }
 
     showDialog(
       context: context,
@@ -76,7 +92,11 @@ class _ForgotPasswordScreenState extends State<ForgotPasswordScreen> {
                   onFieldSubmitted: (_) => _sendLink(),
                 ),
                 const SizedBox(height: AppSpacing.lg),
-                PrimaryButton(label: 'Send reset link', onPressed: _sendLink),
+                PrimaryButton(
+                  label: 'Send reset link',
+                  onPressed: _sendLink,
+                  isLoading: _sending,
+                ),
                 const SizedBox(height: AppSpacing.sm),
                 TextButton(
                   onPressed: () => Navigator.pop(context),

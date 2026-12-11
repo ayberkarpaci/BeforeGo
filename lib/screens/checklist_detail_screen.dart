@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/checklist.dart';
-import '../models/dummy_data.dart';
 import '../providers/checklist_provider.dart';
 import '../routes.dart';
 import '../utils/app_colors.dart';
@@ -12,17 +11,23 @@ import '../utils/app_text_styles.dart';
 import '../widgets/item_tile.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/secondary_button.dart';
+import '../widgets/state_message.dart';
 
 class ChecklistDetailScreen extends StatelessWidget {
   const ChecklistDetailScreen({super.key});
 
   @override
   Widget build(BuildContext context) {
-    final argument =
-        ModalRoute.of(context)?.settings.arguments as Checklist? ??
-            dummyChecklists.first;
-    final checklist =
-        context.watch<ChecklistProvider>().byId(argument.id) ?? argument;
+    final argument = ModalRoute.of(context)?.settings.arguments as Checklist?;
+    final provider = context.watch<ChecklistProvider>();
+    final checklist = argument == null ? null : provider.byId(argument.id);
+
+    if (checklist == null) {
+      return Scaffold(
+        appBar: AppBar(title: Text(argument?.title ?? 'Checklist')),
+        body: _emptyBody(provider),
+      );
+    }
 
     return Scaffold(
       appBar: AppBar(
@@ -83,6 +88,19 @@ class ChecklistDetailScreen extends StatelessWidget {
           ),
         ],
       ),
+    );
+  }
+
+  Widget _emptyBody(ChecklistProvider provider) {
+    if (provider.isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (provider.error != null) {
+      return StateMessage.error(provider.error!, onRetry: provider.retry);
+    }
+    return const StateMessage.empty(
+      'This checklist no longer exists',
+      icon: Icons.search_off,
     );
   }
 

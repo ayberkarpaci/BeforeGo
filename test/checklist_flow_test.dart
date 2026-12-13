@@ -2,23 +2,24 @@ import 'package:flutter/material.dart';
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:before_go/models/checklist.dart';
-import 'package:before_go/models/dummy_data.dart';
 import 'package:before_go/routes.dart';
 import 'package:before_go/screens/main_shell.dart';
 import 'package:before_go/utils/app_theme.dart';
 
 import 'helpers/fake_checklist_service.dart';
+import 'helpers/fake_settings_service.dart';
 
-final Checklist gym = dummyChecklists.firstWhere((c) => c.id == 'gym');
-final Checklist trip = dummyChecklists.firstWhere((c) => c.id == 'weekend-trip');
+final Checklist gym = sampleChecklists.firstWhere((c) => c.id == 'gym');
+final Checklist trip = sampleChecklists.firstWhere((c) => c.id == 'weekend-trip');
 
 /// Starts the app and opens [route] with [checklist] as the argument,
 /// the same way the detail screen does.
 Future<NavigatorState> openRoute(
   WidgetTester tester,
   String route,
-  Checklist checklist,
-) async {
+  Checklist checklist, {
+  FakeSettingsService? settings,
+}) async {
   final navigatorKey = GlobalKey<NavigatorState>();
   await tester.pumpWidget(
     withChecklists(
@@ -27,6 +28,7 @@ Future<NavigatorState> openRoute(
         theme: AppTheme.light,
         routes: AppRoutes.routes,
       ),
+      settings: settings,
     ),
   );
   navigatorKey.currentState!.pushNamed(route, arguments: checklist);
@@ -89,14 +91,17 @@ void main() {
 
   testWidgets('Editing a checklist whose city was removed does not crash',
       (tester) async {
-    savedCities.remove('Tekirdağ');
-    addTearDown(() => savedCities.insert(1, 'Tekirdağ'));
+    await openRoute(
+      tester,
+      AppRoutes.checklistForm,
+      trip,
+      settings: FakeSettingsService(cities: ['Istanbul', 'Ankara']),
+    );
 
-    await openRoute(tester, AppRoutes.checklistForm, trip);
-
+    expect(trip.city, 'Tekirdağ');
     expect(tester.takeException(), isNull);
     expect(find.text('Edit Checklist'), findsOneWidget);
-    expect(find.text(defaultCity), findsOneWidget);
+    expect(find.text('Istanbul'), findsOneWidget);
   });
 
   testWidgets('Saving an edited checklist shows a SnackBar and goes home', (tester) async {

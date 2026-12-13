@@ -2,15 +2,9 @@ import 'checklist.dart';
 import 'checklist_item.dart';
 import 'weather_info.dart';
 
-// Placeholder data for Step 2. Firebase and the weather API replace it in Step 3.
-
-const String dummyUserEmail = 'ayberk@sabanciuniv.edu';
-
-/// Cities saved in Settings. Each checklist uses one of them.
-final List<String> savedCities = ['Istanbul', 'Tekirdağ', 'Ankara'];
-
-/// The city shown on Home and preselected for new checklists.
-String defaultCity = 'Istanbul';
+// Placeholder data left from Step 2. Cities now come from SettingsProvider and
+// checklists from Firestore; this file goes once Packing, Forgot Report,
+// Statistics and the weather tip read real data too.
 
 final List<Checklist> dummyChecklists = [
   Checklist(

@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/checklist.dart';
-import '../models/dummy_data.dart';
 import '../providers/checklist_provider.dart';
 import '../providers/settings_provider.dart';
 import '../routes.dart';
@@ -60,10 +59,8 @@ class HomeScreen extends StatelessWidget {
     final provider = context.watch<ChecklistProvider>();
     final checklists = provider.checklists;
     final defaultCity = context.watch<SettingsProvider>().defaultCity;
-    final weather = dummyWeather[defaultCity];
-
     // Today's tip for the default city chosen in Settings.
-    final banner = weather == null ? null : WeatherBanner(weather: weather);
+    final Widget? banner = CityWeatherBanner(city: defaultCity);
 
     final Widget? message;
     if (provider.isLoading) {

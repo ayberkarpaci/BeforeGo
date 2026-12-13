@@ -2,7 +2,6 @@ import 'package:flutter/material.dart';
 import '../models/checklist.dart';
 import '../models/checklist_item.dart';
 import '../models/dummy_data.dart';
-import '../models/weather_info.dart';
 import '../routes.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
@@ -84,8 +83,6 @@ class _PackingScreenState extends State<PackingScreen> {
     }
     final double progress = totalCount == 0 ? 0.0 : readyCount / totalCount;
 
-    final WeatherInfo weather = dummyWeather[checklist.city] ?? WeatherInfo(city: checklist.city,rainChance: 0,maxTemperature: 20,minTemperature: 10,);
-
     return Scaffold(
       appBar: AppBar(
         leading: IconButton(
@@ -135,8 +132,8 @@ class _PackingScreenState extends State<PackingScreen> {
             ),
           ),
           const SizedBox(height: AppSpacing.md),
-          WeatherBanner(
-            weather: weather,
+          CityWeatherBanner(
+            city: checklist.city,
             onAddItem: addSuggestedItem,
           ),
           const SizedBox(height: AppSpacing.lg),

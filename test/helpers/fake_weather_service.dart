@@ -37,4 +37,10 @@ const Map<String, WeatherInfo> sampleWeather = {
     maxTemperature: 14,
     minTemperature: 4,
   ),
+  'Ankara': WeatherInfo(
+    city: 'Ankara',
+    rainChance: 10,
+    maxTemperature: 12,
+    minTemperature: 2,
+  ),
 };

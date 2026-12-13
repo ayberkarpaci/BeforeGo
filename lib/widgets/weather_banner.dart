@@ -1,5 +1,8 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
 import '../models/weather_info.dart';
+import '../providers/weather_provider.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
@@ -8,23 +11,16 @@ class WeatherBanner extends StatelessWidget {
   final WeatherInfo weather;
   final ValueChanged<String>? onAddItem;
 
-  const WeatherBanner({
-    super.key,
-    required this.weather,
-    this.onAddItem,
-  });
+  const WeatherBanner({super.key, required this.weather, this.onAddItem});
 
   Icon buildWeatherIcon(List<String> suggestions) {
     if (suggestions.isEmpty) {
       return Icon(Icons.cloud_outlined, color: AppColors.primary);
-    }
-    else if (suggestions[0] == 'Umbrella') {
+    } else if (suggestions[0] == 'Umbrella') {
       return Icon(Icons.umbrella_outlined, color: AppColors.primary);
-    }
-    else if (suggestions[0] == 'Water bottle') {
+    } else if (suggestions[0] == 'Water bottle') {
       return Icon(Icons.wb_sunny_outlined, color: AppColors.primary);
-    }
-    else if (suggestions[0] == 'Gloves and scarf') {
+    } else if (suggestions[0] == 'Gloves and scarf') {
       return Icon(Icons.ac_unit, color: AppColors.primary);
     }
     return Icon(Icons.cloud_outlined, color: AppColors.primary);
@@ -58,10 +54,11 @@ class WeatherBanner extends StatelessWidget {
                 ),
                 const SizedBox(height: AppSpacing.xs),
                 Text(
-                  hasSuggestions ? 'Take: ${suggestions.join(', ')}' : 'No extra items needed today.',
-                  style: AppTextStyles.caption
-                  ),
-                
+                  hasSuggestions
+                      ? 'Take: ${suggestions.join(', ')}'
+                      : 'No extra items needed today.',
+                  style: AppTextStyles.caption,
+                ),
               ],
             ),
           ),
@@ -75,6 +72,93 @@ class WeatherBanner extends StatelessWidget {
             ),
         ],
       ),
+    );
+  }
+}
+
+/// The weather banner for [city], read from WeatherProvider. Starts loading
+/// the forecast when it is first shown or the city changes, and shows a
+/// small loading row or the error with a Retry button until it arrives.
+class CityWeatherBanner extends StatefulWidget {
+  final String city;
+  final ValueChanged<String>? onAddItem;
+
+  const CityWeatherBanner({super.key, required this.city, this.onAddItem});
+
+  @override
+  State<CityWeatherBanner> createState() => _CityWeatherBannerState();
+}
+
+class _CityWeatherBannerState extends State<CityWeatherBanner> {
+  @override
+  void initState() {
+    super.initState();
+    _load();
+  }
+
+  @override
+  void didUpdateWidget(CityWeatherBanner oldWidget) {
+    super.didUpdateWidget(oldWidget);
+    if (oldWidget.city != widget.city) _load();
+  }
+
+  // Loading notifies listeners, so it starts after this frame is built.
+  void _load() {
+    WidgetsBinding.instance.addPostFrameCallback((_) {
+      if (mounted) context.read<WeatherProvider>().load(widget.city);
+    });
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    final provider = context.watch<WeatherProvider>();
+    final weather = provider.weatherFor(widget.city);
+    if (weather != null) {
+      return WeatherBanner(weather: weather, onAddItem: widget.onAddItem);
+    }
+
+    final error = provider.errorFor(widget.city);
+    return Container(
+      padding: const EdgeInsets.all(AppSpacing.md),
+      decoration: BoxDecoration(
+        color: AppColors.primaryLight,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: error == null
+          ? Row(
+              children: [
+                const SizedBox(
+                  width: 20,
+                  height: 20,
+                  child: CircularProgressIndicator(strokeWidth: 2),
+                ),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Text(
+                    'Loading weather for ${widget.city}...',
+                    style: AppTextStyles.caption,
+                  ),
+                ),
+              ],
+            )
+          : Row(
+              children: [
+                Icon(Icons.cloud_off_outlined, color: AppColors.primary),
+                const SizedBox(width: AppSpacing.sm),
+                Expanded(
+                  child: Text(
+                    '${widget.city}: $error',
+                    style: AppTextStyles.caption,
+                  ),
+                ),
+                TextButton(
+                  onPressed: () =>
+                      context.read<WeatherProvider>().load(widget.city),
+                  child: const Text('Retry'),
+                ),
+              ],
+            ),
     );
   }
 }

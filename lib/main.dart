@@ -7,10 +7,12 @@ import 'firebase_options.dart';
 import 'providers/auth_provider.dart';
 import 'providers/checklist_provider.dart';
 import 'providers/settings_provider.dart';
+import 'providers/weather_provider.dart';
 import 'routes.dart';
 import 'services/auth_service.dart';
 import 'services/checklist_service.dart';
 import 'services/settings_service.dart';
+import 'services/weather_service.dart';
 import 'utils/app_theme.dart';
 
 Future<void> main() async {
@@ -25,12 +27,14 @@ class BeforeGoApp extends StatelessWidget {
     this.authService,
     this.checklistService,
     this.settingsService,
+    this.weatherService,
   });
 
   /// Tests pass fake services here so the app runs without Firebase.
   final AuthService? authService;
   final ChecklistService? checklistService;
   final SettingsService? settingsService;
+  final WeatherService? weatherService;
 
   /// App-wide state shared by several screens (signed-in user, checklists,
   /// sessions, settings, weather). Add your provider here when you push it,
@@ -52,6 +56,10 @@ class BeforeGoApp extends StatelessWidget {
     // kept on the device, so they do not depend on the signed-in user.
     ChangeNotifierProvider(
       create: (_) => SettingsProvider(settingsService ?? SettingsService()),
+    ),
+    // Today's forecast per city from Open-Meteo, for Home and Packing.
+    ChangeNotifierProvider(
+      create: (_) => WeatherProvider(weatherService ?? WeatherService()),
     ),
   ];
 

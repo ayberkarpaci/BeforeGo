@@ -8,6 +8,7 @@ import 'package:before_go/widgets/checklist_card.dart';
 import 'package:before_go/widgets/weather_banner.dart';
 
 import 'helpers/fake_checklist_service.dart';
+import 'helpers/fake_weather_service.dart';
 
 Future<void> pumpHome(WidgetTester tester) async {
   await tester.pumpWidget(
@@ -38,6 +39,41 @@ void main() {
     expect(find.byType(WeatherBanner), findsOneWidget);
     expect(find.text('Istanbul today: rain 70%'), findsOneWidget);
     expect(find.text('Take: Umbrella'), findsOneWidget);
+  });
+
+  testWidgets('A failed weather request still shows the checklists',
+      (tester) async {
+    final weather = FakeWeatherService()..failWith = 'Weather is unavailable';
+    await tester.pumpWidget(
+      withChecklists(
+        MaterialApp(theme: AppTheme.light, home: const HomeScreen()),
+        weather: weather,
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.text('Istanbul: Weather is unavailable'), findsOneWidget);
+    expect(find.byType(ChecklistCard), findsNWidgets(sampleChecklists.length));
+
+    weather.failWith = null;
+    await tester.tap(find.text('Retry'));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Istanbul today: rain 70%'), findsOneWidget);
+  });
+
+  testWidgets('A new account sees the weather tip above the empty state',
+      (tester) async {
+    await tester.pumpWidget(
+      withChecklists(
+        MaterialApp(theme: AppTheme.light, home: const HomeScreen()),
+        service: FakeChecklistService(),
+      ),
+    );
+    await tester.pumpAndSettle();
+
+    expect(find.byType(WeatherBanner), findsOneWidget);
+    expect(find.text('No checklists yet'), findsOneWidget);
   });
 
   testWidgets('Choosing a new default city in Settings updates the Home tip',

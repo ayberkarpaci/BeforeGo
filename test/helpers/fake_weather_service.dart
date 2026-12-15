@@ -18,8 +18,9 @@ class FakeWeatherService extends WeatherService {
     calls++;
     if (failWith != null) throw WeatherException(failWith!);
     final info = weather[city];
-    if (info == null)
+    if (info == null) {
       throw const WeatherException(WeatherService.notFoundMessage);
+    }
     return info;
   }
 }

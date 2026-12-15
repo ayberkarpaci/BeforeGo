@@ -1,10 +1,9 @@
 import 'checklist.dart';
 import 'checklist_item.dart';
-import 'weather_info.dart';
 
-// Placeholder data left from Step 2. Cities now come from SettingsProvider and
-// checklists from Firestore; this file goes once Packing, Forgot Report,
-// Statistics and the weather tip read real data too.
+// Placeholder data left from Step 2. Cities come from SettingsProvider,
+// checklists from Firestore and the weather from Open-Meteo; this file goes
+// once Packing, Forgot Report and Statistics read real data too.
 
 final List<Checklist> dummyChecklists = [
   Checklist(
@@ -75,13 +74,6 @@ final List<Checklist> dummyChecklists = [
     ],
   ),
 ];
-
-/// Today's forecast for each saved city.
-const Map<String, WeatherInfo> dummyWeather = {
-  'Istanbul': WeatherInfo(city: 'Istanbul', rainChance: 70, maxTemperature: 16, minTemperature: 9),
-  'Tekirdağ': WeatherInfo(city: 'Tekirdağ', rainChance: 20, maxTemperature: 14, minTemperature: 4),
-  'Ankara': WeatherInfo(city: 'Ankara', rainChance: 10, maxTemperature: 12, minTemperature: 2),
-};
 
 /// Number of forgotten items in each of the last six weeks (oldest first).
 const List<int> dummyWeeklyForgets = [3, 4, 2, 3, 1, 1];

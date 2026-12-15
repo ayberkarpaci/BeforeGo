@@ -60,7 +60,7 @@ class HomeScreen extends StatelessWidget {
     final checklists = provider.checklists;
     final defaultCity = context.watch<SettingsProvider>().defaultCity;
     // Today's tip for the default city chosen in Settings.
-    final Widget? banner = CityWeatherBanner(city: defaultCity);
+    final banner = CityWeatherBanner(city: defaultCity);
 
     final Widget? message;
     if (provider.isLoading) {
@@ -85,16 +85,15 @@ class HomeScreen extends StatelessWidget {
       body: message != null
           ? Column(
               children: [
-                if (banner != null)
-                  Padding(
-                    padding: const EdgeInsets.fromLTRB(
-                      AppSpacing.md,
-                      AppSpacing.sm,
-                      AppSpacing.md,
-                      0,
-                    ),
-                    child: banner,
+                Padding(
+                  padding: const EdgeInsets.fromLTRB(
+                    AppSpacing.md,
+                    AppSpacing.sm,
+                    AppSpacing.md,
+                    0,
                   ),
+                  child: banner,
+                ),
                 Expanded(child: message),
               ],
             )
@@ -107,10 +106,8 @@ class HomeScreen extends StatelessWidget {
                 AppSpacing.xl * 3,
               ),
               children: [
-                if (banner != null) ...[
-                  banner,
-                  const SizedBox(height: AppSpacing.md),
-                ],
+                banner,
+                const SizedBox(height: AppSpacing.md),
                 for (final checklist in checklists)
                   Padding(
                     padding: const EdgeInsets.only(bottom: AppSpacing.sm),

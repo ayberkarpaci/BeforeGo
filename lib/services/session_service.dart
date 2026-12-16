@@ -1,5 +1,7 @@
+
 import 'package:cloud_firestore/cloud_firestore.dart';
 
+import '../models/checklist_item.dart';
 import '../models/packing_session.dart';
 
 class SessionService {
@@ -54,6 +56,78 @@ class SessionService {
 
       return sessions;
     });
+  }
+
+  Future<String> finishPacking(
+    String uid,
+    PackingSession session, {
+    List<ChecklistItem>? updatedItems,
+  }) async {
+    final WriteBatch batch = firestore.batch();
+    final DocumentReference<Map<String, dynamic>> sessionDoc = firestore.collection('users').doc(uid).collection('sessions').doc();
+    final DocumentReference<Map<String, dynamic>> checklistDoc = firestore.collection('users').doc(uid).collection('checklists').doc(session.checklistId);
+
+    batch.set(sessionDoc, session.toMap());
+
+    final Map<String, dynamic> checklistUpdates = <String, dynamic>{
+      'sessionCount': FieldValue.increment(1),
+      'lastPacked': session.packedAt,
+      'updatedAt': FieldValue.serverTimestamp(),
+    };
+
+    if (updatedItems != null) {
+      final List<Map<String, dynamic>> itemMaps =
+          <Map<String, dynamic>>[];
+      for (final ChecklistItem item in updatedItems) {
+        itemMaps.add(item.toMap());
+      }
+      checklistUpdates['items'] = itemMaps;
+    }
+
+    batch.update(checklistDoc, checklistUpdates);
+    await batch.commit();
+    return sessionDoc.id;
+  }
+
+  Future<String> reportForgotten(
+    String uid,
+    PackingSession session,
+    List<ChecklistItem> updatedItems,
+    bool isNewSession,
+  ) async {
+    final WriteBatch batch = firestore.batch();
+    final CollectionReference<Map<String, dynamic>> sessionsCollection =
+        firestore.collection('users').doc(uid).collection('sessions');
+    final DocumentReference<Map<String, dynamic>> checklistDoc = firestore.collection('users').doc(uid).collection('checklists').doc(session.checklistId);
+
+    final DocumentReference<Map<String, dynamic>> sessionDoc;
+    if (isNewSession) {
+      sessionDoc = sessionsCollection.doc();
+      batch.set(sessionDoc, session.toMap());
+    } else {
+      sessionDoc = sessionsCollection.doc(session.id);
+      batch.update(sessionDoc, session.toMap());
+    }
+
+    final List<Map<String, dynamic>> itemMaps =
+        <Map<String, dynamic>>[];
+    for (final ChecklistItem item in updatedItems) {
+      itemMaps.add(item.toMap());
+    }
+
+    final Map<String, dynamic> checklistUpdates = <String, dynamic>{
+      'items': itemMaps,
+      'updatedAt': FieldValue.serverTimestamp(),
+    };
+
+    if (isNewSession) {
+      checklistUpdates['sessionCount'] = FieldValue.increment(1);
+      checklistUpdates['lastPacked'] = session.packedAt;
+    }
+
+    batch.update(checklistDoc, checklistUpdates);
+    await batch.commit();
+    return sessionDoc.id;
   }
 
   Future<String> add(String uid, PackingSession session) async {

@@ -1,16 +1,24 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
 import '../models/checklist.dart';
 import '../models/checklist_item.dart';
-import '../models/dummy_data.dart';
+import '../models/packing_session.dart';
+import '../providers/checklist_provider.dart';
+import '../providers/session_provider.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
+import '../widgets/primary_button.dart';
 import '../widgets/stat_tile.dart';
 
 class StatisticsScreen extends StatelessWidget {
   const StatisticsScreen({super.key});
 
   double getBarHeight(int count, int maxCount, double maxHeight) {
+    if (maxCount == 0 || count == 0) {
+      return AppSpacing.xs;
+    }
     final double height = (count / maxCount) * maxHeight;
     if (height < AppSpacing.xs) {
       return AppSpacing.xs;
@@ -20,17 +28,101 @@ class StatisticsScreen extends StatelessWidget {
 
   @override
   Widget build(BuildContext context) {
-    int totalSessions = 0;
-    int totalForgets = 0;
-    for (final Checklist checklist in dummyChecklists) {
-      totalSessions += checklist.sessionCount;
-      for (final ChecklistItem item in checklist.items) {
-        totalForgets += item.totalForgets;
-      }
+    final SessionProvider sessionProvider = context.watch<SessionProvider>();
+    final ChecklistProvider checklistProvider =
+        context.watch<ChecklistProvider>();
+
+    if (sessionProvider.isLoading || checklistProvider.isLoading) {
+      return Scaffold(
+        appBar: AppBar(
+          title: Text(
+            'Statistics',
+            style: AppTextStyles.heading,
+          ),
+          automaticallyImplyLeading: false,
+        ),
+        body: const Center(
+          child: CircularProgressIndicator(),
+        ),
+      );
     }
 
+    if (sessionProvider.error != null || checklistProvider.error != null) {
+      final String errorMessage;
+      if (sessionProvider.error != null) {
+        errorMessage = sessionProvider.error!;
+      } else {
+        errorMessage = checklistProvider.error!;
+      }
+
+      return Scaffold(
+        appBar: AppBar(
+          title: Text(
+            'Statistics',
+            style: AppTextStyles.heading,
+          ),
+          automaticallyImplyLeading: false,
+        ),
+        body: Center(
+          child: Padding(
+            padding: AppSpacing.page,
+            child: Column(
+              mainAxisAlignment: MainAxisAlignment.center,
+              children: [
+                Text(
+                  errorMessage,
+                  style: AppTextStyles.body,
+                  textAlign: TextAlign.center,
+                ),
+                const SizedBox(height: AppSpacing.md),
+                PrimaryButton(
+                  label: 'Try again',
+                  onPressed: () {
+                    if (sessionProvider.error != null) {
+                      sessionProvider.retry();
+                    }
+                    if (checklistProvider.error != null) {
+                      checklistProvider.retry();
+                    }
+                  },
+                ),
+              ],
+            ),
+          ),
+        ),
+      );
+    }
+
+    if (sessionProvider.sessions.isEmpty) {
+      return Scaffold(
+        appBar: AppBar(
+          title: Text(
+            'Statistics',
+            style: AppTextStyles.heading,
+          ),
+          automaticallyImplyLeading: false,
+        ),
+        body: Center(
+          child: Padding(
+            padding: AppSpacing.page,
+            child: Text(
+              'Pack a checklist to see your statistics',
+              style: AppTextStyles.body,
+              textAlign: TextAlign.center,
+            ),
+          ),
+        ),
+      );
+    }
+
+    final int totalSessions = sessionProvider.totalSessions;
+    final int totalForgets = sessionProvider.totalForgets;
+
+    
+    final List<int> weeklyForgets = sessionProvider.forgetsPerLastSixWeeks;
+
     int maxWeeklyForgets = 0;
-    for (final int count in dummyWeeklyForgets) {
+    for (final int count in weeklyForgets) {
       if (count > maxWeeklyForgets) {
         maxWeeklyForgets = count;
       }
@@ -38,7 +130,7 @@ class StatisticsScreen extends StatelessWidget {
 
     final List<String> itemNames = <String>[];
     final List<int> itemCounts = <int>[];
-    for (final Checklist checklist in dummyChecklists) {
+    for (final Checklist checklist in checklistProvider.checklists) {
       for (final ChecklistItem item in checklist.items) {
         if (item.totalForgets > 0) {
           int foundIndex = -1;
@@ -72,7 +164,13 @@ class StatisticsScreen extends StatelessWidget {
       }
     }
 
-    final int maxItemForgets = itemCounts.isEmpty ? 0 : itemCounts[0];
+    final int maxItemForgets;
+    if (itemCounts.isEmpty) {
+      maxItemForgets = 0;
+    } else {
+      maxItemForgets = itemCounts[0];
+    }
+
     final double maxBarHeight = AppSpacing.xl * 3;
     final double chartAreaHeight = AppSpacing.xl * 4.5;
 
@@ -82,7 +180,7 @@ class StatisticsScreen extends StatelessWidget {
           'Statistics',
           style: AppTextStyles.heading,
         ),
-        // A tab of the home shell, so it never shows a back arrow.
+        
         automaticallyImplyLeading: false,
       ),
       body: ListView(
@@ -188,7 +286,7 @@ class StatisticsScreen extends StatelessWidget {
                     child: Row(
                       crossAxisAlignment: CrossAxisAlignment.end,
                       children: [
-                        for (int i = 0; i < dummyWeeklyForgets.length; i++)
+                        for (int i = 0; i < weeklyForgets.length; i++)
                           Expanded(
                             child: Padding(
                               padding: const EdgeInsets.symmetric(
@@ -198,20 +296,28 @@ class StatisticsScreen extends StatelessWidget {
                                 mainAxisAlignment: MainAxisAlignment.end,
                                 children: [
                                   Text(
-                                    '${dummyWeeklyForgets[i]}',
+                                    '${weeklyForgets[i]}',
                                     style: AppTextStyles.caption,
                                   ),
                                   const SizedBox(height: AppSpacing.xs),
-                                  Container(
-                                    height: getBarHeight(
-                                      dummyWeeklyForgets[i],
-                                      maxWeeklyForgets,
-                                      maxBarHeight,
+                                  if (i == weeklyForgets.length - 1)
+                                    Container(
+                                      height: getBarHeight(
+                                        weeklyForgets[i],
+                                        maxWeeklyForgets,
+                                        maxBarHeight,
+                                      ),
+                                      color: AppColors.primary,
+                                    )
+                                  else
+                                    Container(
+                                      height: getBarHeight(
+                                        weeklyForgets[i],
+                                        maxWeeklyForgets,
+                                        maxBarHeight,
+                                      ),
+                                      color: AppColors.primaryLight,
                                     ),
-                                    color: i == dummyWeeklyForgets.length - 1
-                                        ? AppColors.primary
-                                        : AppColors.primaryLight,
-                                  ),
                                   const SizedBox(height: AppSpacing.xs),
                                   Text(
                                     'W${i + 1}',

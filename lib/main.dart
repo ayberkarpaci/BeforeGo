@@ -14,6 +14,8 @@ import 'services/checklist_service.dart';
 import 'services/settings_service.dart';
 import 'services/weather_service.dart';
 import 'utils/app_theme.dart';
+import 'providers/session_provider.dart';
+import 'services/session_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -28,6 +30,7 @@ class BeforeGoApp extends StatelessWidget {
     this.checklistService,
     this.settingsService,
     this.weatherService,
+    this.sessionService
   });
 
   /// Tests pass fake services here so the app runs without Firebase.
@@ -35,6 +38,7 @@ class BeforeGoApp extends StatelessWidget {
   final ChecklistService? checklistService;
   final SettingsService? settingsService;
   final WeatherService? weatherService;
+  final SessionService? sessionService;
 
   /// App-wide state shared by several screens (signed-in user, checklists,
   /// sessions, settings, weather). Add your provider here when you push it,
@@ -51,6 +55,10 @@ class BeforeGoApp extends StatelessWidget {
     ChangeNotifierProxyProvider<AuthProvider, ChecklistProvider>(
       create: (_) => ChecklistProvider(checklistService ?? ChecklistService()),
       update: (_, auth, checklists) => checklists!..setUser(auth.user?.id),
+    ),
+    ChangeNotifierProxyProvider<AuthProvider, SessionProvider>(
+      create: (_) => SessionProvider(sessionService ?? SessionService()),
+      update: (_, auth, sessions) => sessions!..setUser(auth.user?.id),
     ),
     // Saved cities and the default city from Shared Preferences. They are
     // kept on the device, so they do not depend on the signed-in user.

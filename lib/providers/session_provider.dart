@@ -31,14 +31,43 @@ class SessionProvider extends ChangeNotifier {
   }
 
   int get weeklyForgets {
-    final int weekAgoMs =
-        DateTime.now().subtract(const Duration(days: 7)).millisecondsSinceEpoch;
+    final DateTime now = DateTime.now();
+    final DateTime weekAgo = DateTime(
+      now.year,
+      now.month,
+      now.day - 7,
+      now.hour,
+      now.minute,
+      now.second,
+      now.millisecond,
+    );
     int count = 0;
+
     for (final PackingSession session in sessions) {
-      if (session.packedAt.millisecondsSinceEpoch >= weekAgoMs) {
+      final DateTime packedDate = session.packedAt;
+      bool isWithinLastWeek = false;
+
+      if (packedDate.year != weekAgo.year) {
+        isWithinLastWeek = packedDate.year > weekAgo.year;
+      } else if (packedDate.month != weekAgo.month) {
+        isWithinLastWeek = packedDate.month > weekAgo.month;
+      } else if (packedDate.day != weekAgo.day) {
+        isWithinLastWeek = packedDate.day > weekAgo.day;
+      } else if (packedDate.hour != weekAgo.hour) {
+        isWithinLastWeek = packedDate.hour > weekAgo.hour;
+      } else if (packedDate.minute != weekAgo.minute) {
+        isWithinLastWeek = packedDate.minute > weekAgo.minute;
+      } else if (packedDate.second != weekAgo.second) {
+        isWithinLastWeek = packedDate.second > weekAgo.second;
+      } else {
+        isWithinLastWeek = packedDate.millisecond >= weekAgo.millisecond;
+      }
+
+      if (isWithinLastWeek) {
         count = count + session.forgottenItemIds.length;
       }
     }
+
     return count;
   }
 

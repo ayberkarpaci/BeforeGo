@@ -1,7 +1,10 @@
 import 'package:flutter/material.dart';
+import 'package:provider/provider.dart';
+
 import '../models/checklist.dart';
 import '../models/checklist_item.dart';
-import '../models/dummy_data.dart';
+import '../providers/checklist_provider.dart';
+import '../providers/session_provider.dart';
 import '../routes.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
@@ -18,10 +21,11 @@ class PackingScreen extends StatefulWidget {
 }
 
 class _PackingScreenState extends State<PackingScreen> {
-  Checklist checklist = dummyChecklists[0];
-  List<ChecklistItem> items = List<ChecklistItem>.from(dummyChecklists[0].sortedItems,);
+  String? checklistId;
+  final List<ChecklistItem> extraItems = <ChecklistItem>[];
   final Set<String> checkedIds = <String>{};
   bool loadedChecklist = false;
+  bool isSaving = false;
 
   @override
   void didChangeDependencies() {
@@ -30,14 +34,37 @@ class _PackingScreenState extends State<PackingScreen> {
     loadedChecklist = true;
 
     // Show the checklist that was opened on the detail screen.
-    final opened = ModalRoute.of(context)?.settings.arguments as Checklist?;
-    if (opened != null) {
-      checklist = opened;
-      items = List<ChecklistItem>.from(opened.sortedItems);
+    final Object? opened = ModalRoute.of(context)?.settings.arguments as Checklist?;
+    if (opened is Checklist) {
+      checklistId = opened.id;
     }
   }
 
-  void finishPacking() {
+  Future<void> finishPacking(Checklist checklist) async {
+    if (isSaving) return;
+    setState(() {
+      isSaving = true;
+    });
+
+    final SessionProvider sessionProvider = context.read<SessionProvider>();
+    final String? errorMessage = await sessionProvider.finishPacking(
+      checklist.id,
+      checklist.title,
+    );
+
+    if (!mounted) return;
+
+    setState(() {
+      isSaving = false;
+    });
+
+    if (errorMessage != null) {
+      ScaffoldMessenger.of(context).showSnackBar(
+        SnackBar(content: Text(errorMessage)),
+      );
+      return;
+    }
+
     ScaffoldMessenger.of(context).showSnackBar(
       const SnackBar(content: Text('Have a good trip!')),
     );
@@ -55,15 +82,15 @@ class _PackingScreenState extends State<PackingScreen> {
     });
   }
 
-  void addSuggestedItem(String itemName) {
-    for (final ChecklistItem item in items) {
+  void addSuggestedItem(String itemName, List<ChecklistItem> currentItems) {
+    for (final ChecklistItem item in currentItems) {
       if (item.name == itemName) {
         return;
       }
     }
 
     setState(() {
-      items.add(
+      extraItems.add(
         ChecklistItem(
           id: 'weather_$itemName',
           name: itemName,
@@ -74,6 +101,46 @@ class _PackingScreenState extends State<PackingScreen> {
 
   @override
   Widget build(BuildContext context) {
+    final ChecklistProvider checklistProvider =
+        context.watch<ChecklistProvider>();
+    final Checklist? checklist =
+        checklistId == null ? null : checklistProvider.byId(checklistId!);
+
+    if (checklist == null) {
+      return Scaffold(
+        appBar: AppBar(
+          leading: IconButton(
+            icon: const Icon(Icons.close),
+            onPressed: () => Navigator.pop(context),
+          ),
+          title: Text('Packing', style: AppTextStyles.heading),
+        ),
+        body: Center(
+          child: Text(
+            'Checklist not found.',
+            style: AppTextStyles.body,
+          ),
+        ),
+      );
+    }
+
+    final List<ChecklistItem> items = <ChecklistItem>[];
+    for (final ChecklistItem item in checklist.sortedItems) {
+      items.add(item);
+    }
+    for (final ChecklistItem extra in extraItems) {
+      bool alreadyExists = false;
+      for (final ChecklistItem existing in items) {
+        if (existing.name == extra.name) {
+          alreadyExists = true;
+          break;
+        }
+      }
+      if (!alreadyExists) {
+        items.add(extra);
+      }
+    }
+
     final int totalCount = items.length;
     int readyCount = 0;
     for (final ChecklistItem item in items) {
@@ -81,7 +148,13 @@ class _PackingScreenState extends State<PackingScreen> {
         readyCount++;
       }
     }
-    final double progress = totalCount == 0 ? 0.0 : readyCount / totalCount;
+    final double progress;
+    if (totalCount == 0){
+      progress = 0;
+    } else{
+      progress = readyCount / totalCount;
+    }
+    
 
     return Scaffold(
       appBar: AppBar(
@@ -131,11 +204,13 @@ class _PackingScreenState extends State<PackingScreen> {
               ],
             ),
           ),
-          const SizedBox(height: AppSpacing.md),
-          CityWeatherBanner(
-            city: checklist.city,
-            onAddItem: addSuggestedItem,
-          ),
+          if (checklist.city.isNotEmpty) ...[
+            const SizedBox(height: AppSpacing.md),
+            CityWeatherBanner(
+              city: checklist.city,
+              onAddItem: (String itemName) => addSuggestedItem(itemName, items),
+            ),
+          ],
           const SizedBox(height: AppSpacing.lg),
           Text(
             'ITEMS TO PACK',
@@ -156,7 +231,14 @@ class _PackingScreenState extends State<PackingScreen> {
                 onChanged: (bool? value) => updateItem(item.id),
               ),
           const SizedBox(height: AppSpacing.md),
-          PrimaryButton(label: "I'm ready", onPressed: finishPacking),
+          PrimaryButton(
+            label: isSaving ? 'Saving...' : "I'm ready",
+            onPressed: () {
+              if (!isSaving) {
+                finishPacking(checklist);
+              }
+            },
+          ),
         ],
       ),
     );

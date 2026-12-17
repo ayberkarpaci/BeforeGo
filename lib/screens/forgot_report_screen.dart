@@ -9,6 +9,7 @@ import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
 import '../widgets/item_tile.dart';
 import '../widgets/primary_button.dart';
+import '../widgets/state_message.dart';
 
 class ForgotReportScreen extends StatefulWidget {
   const ForgotReportScreen({super.key});
@@ -120,6 +121,21 @@ class _ForgotReportScreenState extends State<ForgotReportScreen> {
     Navigator.pop(context);
   }
 
+  /// Shown while the checklists load, when loading fails, or when the
+  /// checklist was deleted.
+  Widget missingChecklistBody(ChecklistProvider provider) {
+    if (provider.isLoading) {
+      return const Center(child: CircularProgressIndicator());
+    }
+    if (provider.error != null) {
+      return StateMessage.error(provider.error!, onRetry: provider.retry);
+    }
+    return const StateMessage.empty(
+      'This checklist no longer exists',
+      icon: Icons.search_off,
+    );
+  }
+
   @override
   Widget build(BuildContext context) {
     final ChecklistProvider checklistProvider =
@@ -139,12 +155,7 @@ class _ForgotReportScreenState extends State<ForgotReportScreen> {
             style: AppTextStyles.heading,
           ),
         ),
-        body: Center(
-          child: Text(
-            'Checklist not found.',
-            style: AppTextStyles.body,
-          ),
-        ),
+        body: missingChecklistBody(checklistProvider),
       );
     }
 

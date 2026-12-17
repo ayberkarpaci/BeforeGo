@@ -3,7 +3,6 @@ import 'package:provider/provider.dart';
 
 import '../models/checklist.dart';
 import '../models/checklist_item.dart';
-import '../models/packing_session.dart';
 import '../providers/checklist_provider.dart';
 import '../providers/session_provider.dart';
 import '../utils/app_colors.dart';

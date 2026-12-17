@@ -63,8 +63,9 @@ flutter test
 ```
 The tests do not need Firebase or a network connection: services are replaced by
 in-memory fakes (`test/helpers/`) and Shared Preferences by mock values. They cover the
-models' `fromMap`/`toMap`, the providers, sign up and login errors, the screens'
-loading, empty and error states, and overflow on small (360×640) and large (412×915) screens.
+models' `fromMap`/`toMap` (including missing fields), the services and providers, the score
+calculation, sign up and login errors, the screens' loading, empty and error states, and
+overflow on small (360×640) and large (412×915) screens.
 
 ## Data and architecture
 | Data | Where it is stored |
@@ -76,9 +77,22 @@ loading, empty and error states, and overflow on small (360×640) and large (412
 | Weather forecast | [Open-Meteo](https://open-meteo.com) REST API (no API key) |
 
 Screens never call Firebase, Shared Preferences or HTTP directly. Services in
-`lib/services/` do the reading and writing, and providers in `lib/providers/`
-(`AuthProvider`, `ChecklistProvider`, `SettingsProvider`) share the state with the screens,
-so a change made on one screen shows up on the others right away.
+`lib/services/` do the reading and writing, and providers in `lib/providers/` share the
+state with the screens, so a change made on one screen shows up on the others right away:
+
+| Provider | Service | Used by |
+|---|---|---|
+| `AuthProvider` | `AuthService` (Firebase Auth, `users/{uid}`) | Welcome, Login, Sign Up, Forgot Password, Settings (log out) |
+| `ChecklistProvider` | `ChecklistService` (Firestore checklists) | Home, Detail, New/Edit form, Packing, Forgot Report, Statistics |
+| `SessionProvider` | `SessionService` (Firestore sessions) | Packing, Forgot Report, Statistics |
+| `SettingsProvider` | `SettingsService` (Shared Preferences) | Settings, Home, New/Edit form |
+| `WeatherProvider` | `WeatherService` (Open-Meteo) | Home, Packing |
+
+`ChecklistProvider` and `SessionProvider` follow the signed-in user through
+`ChangeNotifierProxyProvider<AuthProvider, …>` and listen to Firestore streams.
+When a Forgot Report is saved, each item's `totalForgets` and `recentForgets` (forgets in the
+last 5 sessions) are recalculated from the saved sessions. Items are sorted by
+`score = totalForgets + recentForgets`, so recent forgets count twice.
 
 ## Project structure
 ```
@@ -86,8 +100,9 @@ lib/
   main.dart            app entry point, Firebase start-up and providers
   firebase_options.dart Firebase client config
   routes.dart          route names for every screen
-  models/              typed models with fromMap/toMap (Checklist, ChecklistItem, AppUser, WeatherInfo)
-  services/            Firebase Auth, Firestore, Shared Preferences and weather access
+  models/              typed models with fromMap/toMap (AppUser, Checklist, ChecklistItem,
+                       PackingSession, WeatherInfo)
+  services/            Firebase Auth, Firestore, Shared Preferences and Open-Meteo access
   providers/           shared app state (ChangeNotifier + Provider)
   screens/             one file per screen
   widgets/             reusable widgets (buttons, text field, cards, state messages...)

@@ -143,8 +143,7 @@ Widget withChecklists(
   );
 }
 
-/// Checklists used by widget tests (independent of the app's Step 2 dummy
-/// data, which is removed in Step 3).
+/// Checklists used by widget tests.
 final List<Checklist> sampleChecklists = [
   Checklist(
     id: 'library',

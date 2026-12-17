@@ -7,6 +7,7 @@ import 'package:before_go/screens/main_shell.dart';
 import 'package:before_go/utils/app_theme.dart';
 
 import 'helpers/fake_checklist_service.dart';
+import 'helpers/fake_session_service.dart';
 import 'helpers/fake_settings_service.dart';
 
 final Checklist gym = sampleChecklists.firstWhere((c) => c.id == 'gym');
@@ -19,6 +20,7 @@ Future<NavigatorState> openRoute(
   String route,
   Checklist checklist, {
   FakeSettingsService? settings,
+  FakeSessionService? sessions,
 }) async {
   final navigatorKey = GlobalKey<NavigatorState>();
   await tester.pumpWidget(
@@ -29,6 +31,7 @@ Future<NavigatorState> openRoute(
         routes: AppRoutes.routes,
       ),
       settings: settings,
+      sessions: sessions,
     ),
   );
   navigatorKey.currentState!.pushNamed(route, arguments: checklist);
@@ -69,7 +72,13 @@ void main() {
   });
 
   testWidgets('Forgot Report asks for an item before saving', (tester) async {
-    final navigator = await openRoute(tester, AppRoutes.forgotReport, gym);
+    final sessions = FakeSessionService();
+    final navigator = await openRoute(
+      tester,
+      AppRoutes.forgotReport,
+      gym,
+      sessions: sessions,
+    );
 
     await tester.scrollUntilVisible(
       find.text('Save'),
@@ -85,8 +94,14 @@ void main() {
     await tester.tap(find.text('Save'));
     await tester.pumpAndSettle();
 
-    expect(find.text('Saved. Scores will update next session.'), findsOneWidget);
+    expect(find.text('Saved. Your list order is updated.'), findsOneWidget);
     expect(navigator.canPop(), isFalse);
+
+    // The new item is saved as forgotten and gets a score.
+    expect(sessions.saved.single.forgottenItemNames, ['Umbrella']);
+    final umbrella =
+        sessions.lastScoredItems!.firstWhere((item) => item.name == 'Umbrella');
+    expect(umbrella.totalForgets, 1);
   });
 
   testWidgets('Editing a checklist whose city was removed does not crash',

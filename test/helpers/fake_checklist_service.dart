@@ -5,6 +5,7 @@ import 'package:before_go/models/checklist.dart';
 import 'package:before_go/models/checklist_item.dart';
 import 'package:before_go/providers/auth_provider.dart';
 import 'package:before_go/providers/checklist_provider.dart';
+import 'package:before_go/providers/session_provider.dart';
 import 'package:before_go/providers/settings_provider.dart';
 import 'package:before_go/providers/weather_provider.dart';
 import 'package:before_go/services/checklist_service.dart';
@@ -13,6 +14,7 @@ import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
 import 'fake_auth_service.dart';
+import 'fake_session_service.dart';
 import 'fake_settings_service.dart';
 import 'fake_weather_service.dart';
 
@@ -103,12 +105,14 @@ FirebaseException offlineError() =>
 
 /// Puts a ChecklistProvider backed by [service] above [child], signed in as
 /// a test user. Defaults to [sampleChecklists]. Saved cities come from
-/// [settings] (Istanbul, Tekirdağ and Ankara by default).
+/// [settings] (Istanbul, Tekirdağ and Ankara by default) and packing
+/// sessions from [sessions] (none by default).
 Widget withChecklists(
   Widget child, {
   FakeChecklistService? service,
   FakeSettingsService? settings,
   FakeWeatherService? weather,
+  FakeSessionService? sessions,
 }) {
   // The real app always has AuthProvider above ChecklistProvider, and the
   // start route (AuthGate) reads it, so tests get a signed-in test user too.
@@ -123,6 +127,10 @@ Widget withChecklists(
         create: (_) =>
             ChecklistProvider(service ?? FakeChecklistService(sampleChecklists))
               ..setUser('test-user'),
+      ),
+      ChangeNotifierProvider(
+        create: (_) => SessionProvider(sessions ?? FakeSessionService())
+          ..setUser('test-user'),
       ),
       ChangeNotifierProvider(
         create: (_) => SettingsProvider(settings ?? FakeSettingsService()),

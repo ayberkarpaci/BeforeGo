@@ -1,13 +1,15 @@
 import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/checklist.dart';
+import 'offline_write.dart';
 
 /// Reads and writes the signed-in user's checklists in Firestore at
 /// `users/{uid}/checklists/{id}`. Only this class talks to Firestore for
 /// checklists; ChecklistProvider calls it and screens use the provider.
 ///
-/// Methods throw [FirebaseException] on failure (no connection, permission
-/// denied). ChecklistProvider catches it and shows a message instead.
+/// Methods throw [FirebaseException] on failure (e.g. permission denied).
+/// ChecklistProvider catches it and shows a message instead. Writes made
+/// without a connection are kept on the device, see [offlineWrite].
 class ChecklistService {
   ChecklistService({FirebaseFirestore? firestore})
       : _firestoreOverride = firestore;
@@ -38,11 +40,11 @@ class ChecklistService {
   /// Saves a new checklist with a Firestore generated id and returns that id.
   Future<String> add(String uid, Checklist checklist) async {
     final doc = _checklists(uid).doc();
-    await doc.set({
+    await offlineWrite(doc.set({
       ...checklist.toMap(),
       'createdAt': FieldValue.serverTimestamp(),
       'updatedAt': FieldValue.serverTimestamp(),
-    });
+    }));
     return doc.id;
   }
 
@@ -52,17 +54,19 @@ class ChecklistService {
     final data = checklist.toMap()
       ..remove('createdAt')
       ..['updatedAt'] = FieldValue.serverTimestamp();
-    return _checklists(uid).doc(checklist.id).update(data);
+    return offlineWrite(_checklists(uid).doc(checklist.id).update(data));
   }
 
   Future<void> delete(String uid, String id) {
-    return _checklists(uid).doc(id).delete();
+    return offlineWrite(_checklists(uid).doc(id).delete());
   }
 
   /// Writes a deleted checklist back with its old id and dates, used by the
   /// Undo button after a delete.
   Future<void> restore(String uid, Checklist checklist) {
-    return _checklists(uid).doc(checklist.id).set(checklist.toMap());
+    return offlineWrite(
+      _checklists(uid).doc(checklist.id).set(checklist.toMap()),
+    );
   }
 
   static int _newestFirst(Checklist a, Checklist b) {

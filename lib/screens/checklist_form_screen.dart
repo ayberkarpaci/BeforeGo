@@ -61,9 +61,21 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
     super.dispose();
   }
 
+  bool _hasItem(String name) {
+    return _items.any((item) => item.name.toLowerCase() == name.toLowerCase());
+  }
+
+  String? _validateItem(String? value) {
+    final name = (value ?? '').trim();
+    if (name.isNotEmpty && _hasItem(name)) {
+      return 'This item is already on the list';
+    }
+    return null;
+  }
+
   void _addItem() {
     final name = _itemController.text.trim();
-    if (name.isEmpty) return;
+    if (name.isEmpty || _hasItem(name)) return;
 
     setState(() {
       _items.add(ChecklistItem(
@@ -158,6 +170,7 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
                   child: AppTextField(
                     label: 'Add item',
                     controller: _itemController,
+                    validator: _validateItem,
                     textCapitalization: TextCapitalization.sentences,
                     textInputAction: TextInputAction.done,
                     onFieldSubmitted: (_) => _addItem(),

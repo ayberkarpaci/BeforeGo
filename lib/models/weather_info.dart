@@ -42,6 +42,31 @@ class WeatherInfo {
     );
   }
 
+  /// Saved on the phone as JSON so the last forecast can be shown offline.
+  Map<String, dynamic> toMap() => {
+        'city': city,
+        'rainChance': rainChance,
+        'maxTemperature': maxTemperature,
+        'minTemperature': minTemperature,
+      };
+
+  /// Reads a saved forecast. Returns null when the city is missing, so a
+  /// broken record is treated as if nothing was saved. Other missing or
+  /// wrongly typed values fall back like [WeatherInfo.fromJson].
+  static WeatherInfo? fromMap(Map<String, dynamic> map) {
+    final city = map['city'];
+    if (city is! String || city.isEmpty) return null;
+    final rain = map['rainChance'];
+    final max = map['maxTemperature'];
+    final min = map['minTemperature'];
+    return WeatherInfo(
+      city: city,
+      rainChance: rain is num ? rain.round().clamp(0, 100) : 0,
+      maxTemperature: max is num ? max.toDouble() : null,
+      minTemperature: min is num ? min.toDouble() : null,
+    );
+  }
+
   /// Extra items suggested by the three fixed weather rules.
   List<String> get suggestedItems => [
         if (rainChance >= 50) 'Umbrella',

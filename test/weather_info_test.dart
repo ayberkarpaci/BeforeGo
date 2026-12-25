@@ -74,4 +74,52 @@ void main() {
     expect(weather.minTemperature, -2.0);
     expect(weather.suggestedItems, ['Gloves and scarf']);
   });
+
+  group('toMap and fromMap', () {
+    test('a saved forecast reads back the same', () {
+      const weather = WeatherInfo(
+        city: 'Istanbul',
+        rainChance: 70,
+        maxTemperature: 16.5,
+        minTemperature: 9,
+      );
+
+      final copy = WeatherInfo.fromMap(weather.toMap())!;
+
+      expect(copy.city, 'Istanbul');
+      expect(copy.rainChance, 70);
+      expect(copy.maxTemperature, 16.5);
+      expect(copy.minTemperature, 9);
+    });
+
+    test('missing temperatures stay null', () {
+      const weather = WeatherInfo(
+        city: 'Ankara',
+        rainChance: 10,
+        maxTemperature: null,
+        minTemperature: null,
+      );
+
+      final copy = WeatherInfo.fromMap(weather.toMap())!;
+
+      expect(copy.maxTemperature, isNull);
+      expect(copy.minTemperature, isNull);
+    });
+
+    test('a record without a city is ignored', () {
+      expect(WeatherInfo.fromMap({'rainChance': 50}), isNull);
+      expect(WeatherInfo.fromMap({'city': 42}), isNull);
+    });
+
+    test('wrongly typed values fall back instead of throwing', () {
+      final copy = WeatherInfo.fromMap({
+        'city': 'Istanbul',
+        'rainChance': 'a lot',
+        'maxTemperature': '30',
+      })!;
+
+      expect(copy.rainChance, 0);
+      expect(copy.maxTemperature, isNull);
+    });
+  });
 }

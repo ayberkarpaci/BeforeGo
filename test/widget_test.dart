@@ -6,6 +6,7 @@ import 'package:before_go/models/app_user.dart';
 
 import 'helpers/fake_auth_service.dart';
 import 'helpers/fake_checklist_service.dart';
+import 'helpers/fake_connectivity_service.dart';
 import 'helpers/fake_session_service.dart';
 import 'helpers/fake_settings_service.dart';
 import 'helpers/fake_weather_service.dart';
@@ -16,6 +17,7 @@ BeforeGoApp _app([FakeAuthService? auth]) => BeforeGoApp(
   settingsService: FakeSettingsService(),
   weatherService: FakeWeatherService(),
   sessionService: FakeSessionService(),
+  connectivityService: FakeConnectivityService(),
 );
 
 void main() {

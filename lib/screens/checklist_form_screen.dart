@@ -76,6 +76,7 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
   }
 
   Future<void> _save() async {
+    _addItem();
     final formOk = _formKey.currentState!.validate();
     setState(() => _showItemsError = _items.isEmpty);
     if (!formOk || _items.isEmpty) return;

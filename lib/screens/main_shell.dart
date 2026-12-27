@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 
 import '../routes.dart';
 import '../widgets/app_bottom_nav.dart';
+import '../widgets/offline_banner.dart';
 import 'home_screen.dart';
 import 'settings_screen.dart';
 import 'statistics_screen.dart';
@@ -41,9 +42,17 @@ class _MainShellState extends State<MainShell> {
               child: const Icon(Icons.add),
             )
           : null,
-      bottomNavigationBar: AppBottomNav(
-        currentIndex: _currentIndex,
-        onTap: (index) => setState(() => _currentIndex = index),
+      // The banner sits on top of the bottom bar, so it is visible on every
+      // tab and the button and SnackBars stay above it.
+      bottomNavigationBar: Column(
+        mainAxisSize: MainAxisSize.min,
+        children: [
+          const OfflineBanner(),
+          AppBottomNav(
+            currentIndex: _currentIndex,
+            onTap: (index) => setState(() => _currentIndex = index),
+          ),
+        ],
       ),
     );
   }

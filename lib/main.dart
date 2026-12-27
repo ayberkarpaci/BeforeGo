@@ -64,10 +64,10 @@ class BeforeGoApp extends StatelessWidget {
       create: (_) => SessionProvider(sessionService ?? SessionService()),
       update: (_, auth, sessions) => sessions!..setUser(auth.user?.id),
     ),
-    // Saved cities and the default city from Shared Preferences. They are
-    // kept on the device, so they do not depend on the signed-in user.
-    ChangeNotifierProvider(
+    // The user's saved cities and default city from Shared Preferences.
+    ChangeNotifierProxyProvider<AuthProvider, SettingsProvider>(
       create: (_) => SettingsProvider(settingsService ?? SettingsService()),
+      update: (_, auth, settings) => settings!..setUser(auth.user?.id),
     ),
     // Today's forecast per city from Open-Meteo, for Home and Packing.
     ChangeNotifierProvider(

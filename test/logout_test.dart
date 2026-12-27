@@ -28,7 +28,7 @@ void main() {
         providers: [
           ChangeNotifierProvider.value(value: auth),
           ChangeNotifierProvider(
-            create: (_) => SettingsProvider(FakeSettingsService()),
+            create: (_) => SettingsProvider(FakeSettingsService())..setUser('u1'),
           ),
         ],
         child: MaterialApp(
@@ -73,7 +73,7 @@ void main() {
         providers: [
           ChangeNotifierProvider.value(value: auth),
           ChangeNotifierProvider(
-            create: (_) => SettingsProvider(FakeSettingsService()),
+            create: (_) => SettingsProvider(FakeSettingsService())..setUser('u1'),
           ),
         ],
         child: MaterialApp(theme: AppTheme.light, home: const SettingsScreen()),

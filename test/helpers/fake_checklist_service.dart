@@ -133,7 +133,8 @@ Widget withChecklists(
           ..setUser('test-user'),
       ),
       ChangeNotifierProvider(
-        create: (_) => SettingsProvider(settings ?? FakeSettingsService()),
+        create: (_) => SettingsProvider(settings ?? FakeSettingsService())
+          ..setUser('test-user'),
       ),
       ChangeNotifierProvider(
         create: (_) => WeatherProvider(weather ?? FakeWeatherService()),

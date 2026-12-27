@@ -73,7 +73,7 @@ overflow on small (360×640) and large (412×915) screens.
 | User profile | Firestore `users/{uid}` |
 | Checklists and their items | Firestore `users/{uid}/checklists/{id}` |
 | Packing sessions | Firestore `users/{uid}/sessions/{id}` |
-| Saved weather cities and default city | Shared Preferences (`cities`, `default_city`) |
+| Saved weather cities and default city | Shared Preferences (`cities_{uid}`, `default_city_{uid}`) |
 | Weather forecast | [Open-Meteo](https://open-meteo.com) REST API (no API key) |
 
 Screens never call Firebase, Shared Preferences or HTTP directly. Services in
@@ -88,8 +88,8 @@ state with the screens, so a change made on one screen shows up on the others ri
 | `SettingsProvider` | `SettingsService` (Shared Preferences) | Settings, Home, New/Edit form |
 | `WeatherProvider` | `WeatherService` (Open-Meteo) | Home, Packing |
 
-`ChecklistProvider` and `SessionProvider` follow the signed-in user through
-`ChangeNotifierProxyProvider<AuthProvider, …>` and listen to Firestore streams.
+`ChecklistProvider`, `SessionProvider` and `SettingsProvider` follow the signed-in user through
+`ChangeNotifierProxyProvider<AuthProvider, …>`. The first two listen to Firestore streams.
 When a Forgot Report is saved, each item's `totalForgets` and `recentForgets` (forgets in the
 last 5 sessions) are recalculated from the saved sessions. Items are sorted by
 `score = totalForgets + recentForgets`, so recent forgets count twice.

@@ -19,22 +19,22 @@ class FakeSettingsService extends SettingsService {
   Object? saveError;
 
   @override
-  Future<List<String>> loadCities() async {
+  Future<List<String>> loadCities(String uid) async {
     if (loadError != null) throw loadError!;
     return List.of(cities);
   }
 
   @override
-  Future<String?> loadDefaultCity() async => defaultCity;
+  Future<String?> loadDefaultCity(String uid) async => defaultCity;
 
   @override
-  Future<void> saveCities(List<String> cities) async {
+  Future<void> saveCities(String uid, List<String> cities) async {
     if (saveError != null) throw saveError!;
     this.cities = List.of(cities);
   }
 
   @override
-  Future<void> saveDefaultCity(String city) async {
+  Future<void> saveDefaultCity(String uid, String city) async {
     if (saveError != null) throw saveError!;
     defaultCity = city;
   }

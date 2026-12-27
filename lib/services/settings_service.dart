@@ -1,12 +1,13 @@
 import 'package:shared_preferences/shared_preferences.dart';
 
-/// A user's saved weather cities and default city, stored on the device with
+/// A user's saved weather cities, default city and last open tab, stored on the device with
 /// Shared Preferences so they stay after the app is closed. The keys end with
 /// the user's id, so two users on the same phone do not see each other's
-/// cities. SettingsProvider calls this class.
+/// data. SettingsProvider calls this class.
 class SettingsService {
   static String citiesKey(String uid) => 'cities_$uid';
   static String defaultCityKey(String uid) => 'default_city_$uid';
+  static String lastTabKey(String uid) => 'last_tab_$uid';
 
   /// Used for a new user, before they add a city.
   static const List<String> initialCities = ['Istanbul'];
@@ -31,5 +32,15 @@ class SettingsService {
 
   Future<void> saveDefaultCity(String uid, String city) async {
     await (await _prefs).setString(defaultCityKey(uid), city);
+  }
+
+  /// The tab that was open last, or null if nothing usable was saved.
+  Future<int?> loadLastTab(String uid) async {
+    final tab = (await _prefs).get(lastTabKey(uid));
+    return tab is int ? tab : null;
+  }
+
+  Future<void> saveLastTab(String uid, int tab) async {
+    await (await _prefs).setInt(lastTabKey(uid), tab);
   }
 }

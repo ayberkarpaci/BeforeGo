@@ -11,6 +11,7 @@ class FakeSettingsService extends SettingsService {
   /// What is "on the device" right now.
   List<String> cities;
   String? defaultCity;
+  int? lastTab;
 
   /// When set, loading fails with this error.
   Object? loadError;
@@ -38,4 +39,10 @@ class FakeSettingsService extends SettingsService {
     if (saveError != null) throw saveError!;
     defaultCity = city;
   }
+
+  @override
+  Future<int?> loadLastTab(String uid) async => lastTab;
+
+  @override
+  Future<void> saveLastTab(String uid, int tab) async => lastTab = tab;
 }

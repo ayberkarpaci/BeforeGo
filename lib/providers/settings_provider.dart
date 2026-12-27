@@ -3,8 +3,8 @@ import 'package:flutter/foundation.dart';
 import '../services/settings_service.dart';
 
 /// The signed-in user's weather cities and default city, shared by Settings,
-/// Home and the checklist form. main.dart calls [setUser] whenever the user
-/// changes, and that user's cities are then loaded from the device.
+/// Home and the checklist form, and the last open tab for MainShell. main.dart calls [setUser] whenever the user
+/// changes, and that user's settings are then loaded from the device.
 ///
 /// Write methods return null on success, or a message to show in a SnackBar.
 /// The screen updates right away; if saving fails the change is undone.
@@ -13,14 +13,19 @@ class SettingsProvider extends ChangeNotifier {
 
   final SettingsService _service;
 
+  /// Home, Statistics and Settings.
+  static const tabCount = 3;
+
   String? _uid;
   List<String> _cities = List.of(SettingsService.initialCities);
   String _defaultCity = SettingsService.initialCities.first;
+  int _lastTab = 0;
   bool _isLoaded = false;
   String? _error;
 
   List<String> get cities => List.unmodifiable(_cities);
   String get defaultCity => _defaultCity;
+  int get lastTab => _lastTab;
   bool get isLoaded => _isLoaded;
 
   /// Set when the saved cities could not be read; the initial city is used.
@@ -34,8 +39,13 @@ class SettingsProvider extends ChangeNotifier {
   /// Loads [uid]'s cities, or goes back to the initial city after logout.
   void setUser(String? uid) {
     if (uid == _uid) return;
+    final oldUid = _uid;
     _uid = uid;
+    _lastTab = 0;
+    // Log out is on the Settings tab. The next log in should open Home.
+    if (uid == null && oldUid != null) _saveTab(oldUid, 0);
     load();
+    if (uid != null) _loadTab(uid);
   }
 
   Future<void> load() async {
@@ -83,6 +93,35 @@ class SettingsProvider extends ChangeNotifier {
   Future<String?> setDefaultCity(String city) async {
     if (city == _defaultCity) return null;
     return _change(() => _defaultCity = city);
+  }
+
+  /// Remembers the open tab for the next time the app is opened.
+  void setLastTab(int tab) {
+    if (tab == _lastTab) return;
+    _lastTab = tab;
+    notifyListeners();
+    final uid = _uid;
+    if (uid != null) _saveTab(uid, tab);
+  }
+
+  /// Opens the saved tab. Home stays open if the saved value is not a tab.
+  Future<void> _loadTab(String uid) async {
+    try {
+      final tab = await _service.loadLastTab(uid);
+      if (uid != _uid || tab == null || tab < 0 || tab >= tabCount) return;
+      _lastTab = tab;
+      notifyListeners();
+    } catch (_) {
+      // Not important enough for an error message.
+    }
+  }
+
+  Future<void> _saveTab(String uid, int tab) async {
+    try {
+      await _service.saveLastTab(uid, tab);
+    } catch (_) {
+      // The app then opens on the tab that was saved before.
+    }
   }
 
   /// Applies [change], saves both values and puts the old ones back if the

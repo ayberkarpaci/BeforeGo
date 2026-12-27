@@ -73,7 +73,7 @@ overflow on small (360×640) and large (412×915) screens.
 | User profile | Firestore `users/{uid}` |
 | Checklists and their items | Firestore `users/{uid}/checklists/{id}` |
 | Packing sessions | Firestore `users/{uid}/sessions/{id}` |
-| Saved weather cities and default city | Shared Preferences (`cities_{uid}`, `default_city_{uid}`) |
+| Saved weather cities, default city and last open tab | Shared Preferences (`cities_{uid}`, `default_city_{uid}`, `last_tab_{uid}`) |
 | Weather forecast | [Open-Meteo](https://open-meteo.com) REST API (no API key) |
 
 Screens never call Firebase, Shared Preferences or HTTP directly. Services in

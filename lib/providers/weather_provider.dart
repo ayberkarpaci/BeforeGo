@@ -6,7 +6,9 @@ import '../services/weather_service.dart';
 
 /// Today's weather for every city that a screen asked for. Each city has its
 /// own loading and error state, so Home and Packing can show different
-/// cities at the same time. A loaded city is not fetched again.
+/// cities at the same time. A loaded city is not fetched again. When the
+/// download fails, the last forecast saved on the phone is shown instead,
+/// with the time it was downloaded.
 class WeatherProvider extends ChangeNotifier {
   WeatherProvider(
     this._service, {
@@ -22,6 +24,7 @@ class WeatherProvider extends ChangeNotifier {
   final Map<String, WeatherInfo> _weather = {};
   final Set<String> _loading = {};
   final Map<String, String> _errors = {};
+  final Map<String, DateTime> _savedAt = {};
 
   WeatherInfo? weatherFor(String city) => _weather[city];
 
@@ -29,9 +32,15 @@ class WeatherProvider extends ChangeNotifier {
 
   String? errorFor(String city) => _errors[city];
 
-  /// Loads the city once. Call it again after an error to retry.
+  /// When the shown forecast of [city] was downloaded, if it is a saved copy
+  /// from the phone. Null for a forecast that was just downloaded.
+  DateTime? savedAt(String city) => _savedAt[city];
+
+  /// Loads the city once. Call it again after an error, or while a saved
+  /// copy is shown, to try the download again.
   Future<void> load(String city) async {
-    if (_weather.containsKey(city) || _loading.contains(city)) return;
+    final fresh = _weather.containsKey(city) && !_savedAt.containsKey(city);
+    if (fresh || _loading.contains(city)) return;
 
     _loading.add(city);
     _errors.remove(city);
@@ -40,15 +49,30 @@ class WeatherProvider extends ChangeNotifier {
     try {
       final weather = await _service.fetchToday(city);
       _weather[city] = weather;
+      _savedAt.remove(city);
       await _save(weather);
     } on WeatherException catch (e) {
-      _errors[city] = e.message;
+      await _showSavedOr(city, e.message);
     } catch (_) {
-      _errors[city] = WeatherService.failedMessage;
+      await _showSavedOr(city, WeatherService.failedMessage);
     } finally {
       _loading.remove(city);
       notifyListeners();
     }
+  }
+
+  // Shows the last saved forecast; without one the error stays visible.
+  Future<void> _showSavedOr(String city, String error) async {
+    SavedWeather? saved;
+    try {
+      saved = await _cache.load(city);
+    } catch (_) {}
+    if (saved == null) {
+      if (!_weather.containsKey(city)) _errors[city] = error;
+      return;
+    }
+    _weather[city] = saved.weather;
+    _savedAt[city] = saved.updatedAt;
   }
 
   // The saved copy is only a backup, so a failed save never hides the

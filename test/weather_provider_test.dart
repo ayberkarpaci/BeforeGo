@@ -1,6 +1,7 @@
 import 'package:flutter_test/flutter_test.dart';
 
 import 'package:before_go/providers/weather_provider.dart';
+import 'package:before_go/services/weather_cache_service.dart';
 import 'package:before_go/services/weather_service.dart';
 
 import 'helpers/fake_weather_cache_service.dart';
@@ -83,5 +84,51 @@ void main() {
     await provider.load('Nowhereville');
 
     expect(cache.saved, isEmpty);
+  });
+
+  group('saved forecast', () {
+    final savedTime = DateTime(2026, 12, 28, 14, 30);
+    FakeWeatherCacheService cacheWithIstanbul() => FakeWeatherCacheService({
+      'Istanbul': SavedWeather(sampleWeather['Istanbul']!, savedTime),
+    });
+
+    test('is shown with its time when the download fails', () async {
+      final service = FakeWeatherService()
+        ..failWith = WeatherService.failedMessage;
+      final provider = WeatherProvider(service, cache: cacheWithIstanbul());
+
+      await provider.load('Istanbul');
+
+      expect(provider.weatherFor('Istanbul')?.rainChance, 70);
+      expect(provider.savedAt('Istanbul'), savedTime);
+      expect(provider.errorFor('Istanbul'), isNull);
+    });
+
+    test('without one the error stays', () async {
+      final service = FakeWeatherService()
+        ..failWith = WeatherService.failedMessage;
+      final provider = WeatherProvider(
+        service,
+        cache: FakeWeatherCacheService(),
+      );
+
+      await provider.load('Istanbul');
+
+      expect(provider.weatherFor('Istanbul'), isNull);
+      expect(provider.errorFor('Istanbul'), WeatherService.failedMessage);
+    });
+
+    test('is replaced by a fresh download on the next try', () async {
+      final service = FakeWeatherService()
+        ..failWith = WeatherService.failedMessage;
+      final provider = WeatherProvider(service, cache: cacheWithIstanbul());
+      await provider.load('Istanbul');
+
+      service.failWith = null;
+      await provider.load('Istanbul');
+
+      expect(provider.savedAt('Istanbul'), isNull);
+      expect(service.calls, 2);
+    });
   });
 }

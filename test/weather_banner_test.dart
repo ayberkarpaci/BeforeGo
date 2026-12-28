@@ -6,6 +6,7 @@ import 'package:provider/provider.dart';
 
 import 'package:before_go/models/weather_info.dart';
 import 'package:before_go/providers/weather_provider.dart';
+import 'package:before_go/services/weather_cache_service.dart';
 import 'package:before_go/services/weather_service.dart';
 import 'package:before_go/utils/app_theme.dart';
 import 'package:before_go/widgets/weather_banner.dart';
@@ -21,9 +22,14 @@ class _SlowWeatherService extends WeatherService {
   Future<WeatherInfo> fetchToday(String city) => answer.future;
 }
 
-Widget _wrap(WeatherService service, String city) {
+Widget _wrap(
+  WeatherService service,
+  String city, {
+  FakeWeatherCacheService? cache,
+}) {
   return ChangeNotifierProvider(
-    create: (_) => WeatherProvider(service, cache: FakeWeatherCacheService()),
+    create: (_) =>
+        WeatherProvider(service, cache: cache ?? FakeWeatherCacheService()),
     child: MaterialApp(
       theme: AppTheme.light,
       home: Scaffold(body: CityWeatherBanner(city: city)),
@@ -71,6 +77,38 @@ void main() {
     expect(
       find.text('Nowhereville: ${WeatherService.notFoundMessage}'),
       findsOneWidget,
+    );
+  });
+
+  testWidgets('offline, shows the saved forecast with its time', (
+    tester,
+  ) async {
+    final now = DateTime.now();
+    final saved = DateTime(now.year, now.month, now.day, 9, 5);
+    final service = FakeWeatherService()
+      ..failWith = WeatherService.failedMessage;
+    final cache = FakeWeatherCacheService({
+      'Istanbul': SavedWeather(sampleWeather['Istanbul']!, saved),
+    });
+
+    await tester.pumpWidget(_wrap(service, 'Istanbul', cache: cache));
+    await tester.pumpAndSettle();
+
+    expect(find.text('Istanbul today: rain 70%'), findsOneWidget);
+    expect(find.text('Updated 09:05'), findsOneWidget);
+    expect(find.text('Retry'), findsNothing);
+  });
+
+  test('the update time names the day when it is not today', () {
+    final now = DateTime(2026, 12, 28, 18);
+
+    expect(
+      WeatherBanner.updatedLabel(DateTime(2026, 12, 28, 14, 30), now: now),
+      'Updated 14:30',
+    );
+    expect(
+      WeatherBanner.updatedLabel(DateTime(2026, 12, 27, 8, 0), now: now),
+      'Updated 27 Dec 08:00',
     );
   });
 }

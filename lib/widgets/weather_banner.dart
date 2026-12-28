@@ -4,6 +4,7 @@ import 'package:provider/provider.dart';
 import '../models/weather_info.dart';
 import '../providers/weather_provider.dart';
 import '../utils/app_colors.dart';
+import '../utils/app_date_utils.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
 
@@ -11,7 +12,29 @@ class WeatherBanner extends StatelessWidget {
   final WeatherInfo weather;
   final ValueChanged<String>? onAddItem;
 
-  const WeatherBanner({super.key, required this.weather, this.onAddItem});
+  /// Set when the forecast is a saved copy, shown as "Updated 14:30".
+  final DateTime? updatedAt;
+
+  const WeatherBanner({
+    super.key,
+    required this.weather,
+    this.onAddItem,
+    this.updatedAt,
+  });
+
+  /// "Updated 14:30", or "Updated 27 Dec 14:30" for an older day.
+  static String updatedLabel(DateTime time, {DateTime? now}) {
+    final today = now ?? DateTime.now();
+    final clock =
+        '${time.hour.toString().padLeft(2, '0')}:${time.minute.toString().padLeft(2, '0')}';
+    final sameDay =
+        time.year == today.year &&
+        time.month == today.month &&
+        time.day == today.day;
+    return sameDay
+        ? 'Updated $clock'
+        : 'Updated ${AppDateUtils.shortDate(time)} $clock';
+  }
 
   Icon buildWeatherIcon(List<String> suggestions) {
     if (suggestions.isEmpty) {
@@ -59,6 +82,10 @@ class WeatherBanner extends StatelessWidget {
                       : 'No extra items needed today.',
                   style: AppTextStyles.caption,
                 ),
+                if (updatedAt != null) ...[
+                  const SizedBox(height: AppSpacing.xs),
+                  Text(updatedLabel(updatedAt!), style: AppTextStyles.caption),
+                ],
               ],
             ),
           ),
@@ -114,7 +141,11 @@ class _CityWeatherBannerState extends State<CityWeatherBanner> {
     final provider = context.watch<WeatherProvider>();
     final weather = provider.weatherFor(widget.city);
     if (weather != null) {
-      return WeatherBanner(weather: weather, onAddItem: widget.onAddItem);
+      return WeatherBanner(
+        weather: weather,
+        onAddItem: widget.onAddItem,
+        updatedAt: provider.savedAt(widget.city),
+      );
     }
 
     final error = provider.errorFor(widget.city);

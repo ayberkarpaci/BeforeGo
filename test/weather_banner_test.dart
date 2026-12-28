@@ -10,6 +10,7 @@ import 'package:before_go/services/weather_service.dart';
 import 'package:before_go/utils/app_theme.dart';
 import 'package:before_go/widgets/weather_banner.dart';
 
+import 'helpers/fake_weather_cache_service.dart';
 import 'helpers/fake_weather_service.dart';
 
 /// Waits until [answer] completes, so the loading state can be seen.
@@ -22,7 +23,7 @@ class _SlowWeatherService extends WeatherService {
 
 Widget _wrap(WeatherService service, String city) {
   return ChangeNotifierProvider(
-    create: (_) => WeatherProvider(service),
+    create: (_) => WeatherProvider(service, cache: FakeWeatherCacheService()),
     child: MaterialApp(
       theme: AppTheme.light,
       home: Scaffold(body: CityWeatherBanner(city: city)),

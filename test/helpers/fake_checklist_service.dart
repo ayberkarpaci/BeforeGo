@@ -18,6 +18,7 @@ import 'fake_auth_service.dart';
 import 'fake_connectivity_service.dart';
 import 'fake_session_service.dart';
 import 'fake_settings_service.dart';
+import 'fake_weather_cache_service.dart';
 import 'fake_weather_service.dart';
 
 /// Checklists kept in memory instead of Firestore, so widget tests can use
@@ -141,7 +142,10 @@ Widget withChecklists(
           ..setUser('test-user'),
       ),
       ChangeNotifierProvider(
-        create: (_) => WeatherProvider(weather ?? FakeWeatherService()),
+        create: (_) => WeatherProvider(
+          weather ?? FakeWeatherService(),
+          cache: FakeWeatherCacheService(),
+        ),
       ),
       ChangeNotifierProvider(
         create: (_) =>

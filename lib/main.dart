@@ -14,6 +14,7 @@ import 'services/auth_service.dart';
 import 'services/checklist_service.dart';
 import 'services/connectivity_service.dart';
 import 'services/settings_service.dart';
+import 'services/weather_cache_service.dart';
 import 'services/weather_service.dart';
 import 'utils/app_theme.dart';
 import 'providers/session_provider.dart';
@@ -34,6 +35,7 @@ class BeforeGoApp extends StatelessWidget {
     this.weatherService,
     this.sessionService,
     this.connectivityService,
+    this.weatherCacheService,
   });
 
   /// Tests pass fake services here so the app runs without Firebase.
@@ -42,6 +44,7 @@ class BeforeGoApp extends StatelessWidget {
   final SettingsService? settingsService;
   final WeatherService? weatherService;
   final ConnectivityService? connectivityService;
+  final WeatherCacheService? weatherCacheService;
   final SessionService? sessionService;
 
   /// App-wide state shared by several screens (signed-in user, checklists,
@@ -71,7 +74,10 @@ class BeforeGoApp extends StatelessWidget {
     ),
     // Today's forecast per city from Open-Meteo, for Home and Packing.
     ChangeNotifierProvider(
-      create: (_) => WeatherProvider(weatherService ?? WeatherService()),
+      create: (_) => WeatherProvider(
+        weatherService ?? WeatherService(),
+        cache: weatherCacheService,
+      ),
     ),
     // Whether the phone is offline, for the offline banner.
     ChangeNotifierProvider(

@@ -3,11 +3,15 @@ import 'package:flutter_test/flutter_test.dart';
 import 'package:before_go/providers/weather_provider.dart';
 import 'package:before_go/services/weather_service.dart';
 
+import 'helpers/fake_weather_cache_service.dart';
 import 'helpers/fake_weather_service.dart';
 
 void main() {
   test('loads a city and shows loading while it waits', () async {
-    final provider = WeatherProvider(FakeWeatherService());
+    final provider = WeatherProvider(
+      FakeWeatherService(),
+      cache: FakeWeatherCacheService(),
+    );
 
     final loading = provider.load('Istanbul');
     expect(provider.isLoading('Istanbul'), isTrue);
@@ -20,7 +24,7 @@ void main() {
 
   test('does not fetch a loaded city again', () async {
     final service = FakeWeatherService();
-    final provider = WeatherProvider(service);
+    final provider = WeatherProvider(service, cache: FakeWeatherCacheService());
 
     await provider.load('Istanbul');
     await provider.load('Istanbul');
@@ -29,7 +33,10 @@ void main() {
   });
 
   test('keeps an error per city', () async {
-    final provider = WeatherProvider(FakeWeatherService());
+    final provider = WeatherProvider(
+      FakeWeatherService(),
+      cache: FakeWeatherCacheService(),
+    );
 
     await provider.load('Istanbul');
     await provider.load('Nowhereville');
@@ -42,7 +49,7 @@ void main() {
   test('can retry after an error', () async {
     final service = FakeWeatherService()
       ..failWith = WeatherService.failedMessage;
-    final provider = WeatherProvider(service);
+    final provider = WeatherProvider(service, cache: FakeWeatherCacheService());
 
     await provider.load('Istanbul');
     expect(provider.errorFor('Istanbul'), WeatherService.failedMessage);
@@ -52,5 +59,29 @@ void main() {
 
     expect(provider.errorFor('Istanbul'), isNull);
     expect(provider.weatherFor('Istanbul'), isNotNull);
+  });
+
+  test('saves a downloaded forecast with its time', () async {
+    final cache = FakeWeatherCacheService();
+    final time = DateTime(2026, 12, 28, 14, 30);
+    final provider = WeatherProvider(
+      FakeWeatherService(),
+      cache: cache,
+      now: () => time,
+    );
+
+    await provider.load('Istanbul');
+
+    expect(cache.saved['Istanbul']?.weather.rainChance, 70);
+    expect(cache.saved['Istanbul']?.updatedAt, time);
+  });
+
+  test('does not save anything when the download fails', () async {
+    final cache = FakeWeatherCacheService();
+    final provider = WeatherProvider(FakeWeatherService(), cache: cache);
+
+    await provider.load('Nowhereville');
+
+    expect(cache.saved, isEmpty);
   });
 }

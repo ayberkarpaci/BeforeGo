@@ -9,6 +9,7 @@ import 'helpers/fake_checklist_service.dart';
 import 'helpers/fake_connectivity_service.dart';
 import 'helpers/fake_session_service.dart';
 import 'helpers/fake_settings_service.dart';
+import 'helpers/fake_weather_cache_service.dart';
 import 'helpers/fake_weather_service.dart';
 
 BeforeGoApp _app([FakeAuthService? auth]) => BeforeGoApp(
@@ -18,6 +19,7 @@ BeforeGoApp _app([FakeAuthService? auth]) => BeforeGoApp(
   weatherService: FakeWeatherService(),
   sessionService: FakeSessionService(),
   connectivityService: FakeConnectivityService(),
+  weatherCacheService: FakeWeatherCacheService(),
 );
 
 void main() {

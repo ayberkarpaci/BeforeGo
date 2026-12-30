@@ -1,3 +1,4 @@
+import 'package:flutter/foundation.dart' show mergeSort;
 import 'package:flutter/material.dart';
 
 import 'checklist_icons.dart';
@@ -35,8 +36,11 @@ class Checklist {
   String get coverImageUrl => ChecklistIcons.coverFor(iconName);
 
   /// Items with the highest score first.
-  List<ChecklistItem> get sortedItems =>
-      [...items]..sort((a, b) => b.score.compareTo(a.score));
+  List<ChecklistItem> get sortedItems {
+    final sorted = [...items];
+    mergeSort(sorted, compare: (a, b) => b.score.compareTo(a.score));
+    return sorted;
+  }
 
   int get oftenForgottenCount =>
       items.where((item) => item.isOftenForgotten).length;

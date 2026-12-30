@@ -112,6 +112,10 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
     setState(() => _items[_items.indexOf(item)] = item.copyWith(name: name));
   }
 
+  void _moveItem(int oldIndex, int newIndex) {
+    setState(() => _items.insert(newIndex, _items.removeAt(oldIndex)));
+  }
+
   Future<void> _save() async {
     _addItem();
     final formOk = _formKey.currentState!.validate();
@@ -210,18 +214,13 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
               ],
             ),
             const SizedBox(height: AppSpacing.sm),
-            Wrap(
-              spacing: AppSpacing.sm,
-              runSpacing: AppSpacing.sm,
+            ReorderableListView(
+              shrinkWrap: true,
+              physics: const NeverScrollableScrollPhysics(),
+              buildDefaultDragHandles: false,
+              onReorderItem: _moveItem,
               children: [
-                for (var i = 0; i < _items.length; i++)
-                  Chip(
-                    label: GestureDetector(
-                      onTap: () => _renameItem(_items[i]),
-                      child: Text(_items[i].name),
-                    ),
-                    onDeleted: () => setState(() => _items.removeAt(i)),
-                  ),
+                for (var i = 0; i < _items.length; i++) _itemRow(i),
               ],
             ),
             if (_showItemsError)
@@ -240,6 +239,42 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
             ),
           ],
         ),
+      ),
+    );
+  }
+
+  Widget _itemRow(int index) {
+    final item = _items[index];
+
+    return Container(
+      key: ObjectKey(item),
+      margin: const EdgeInsets.only(bottom: AppSpacing.sm),
+      decoration: BoxDecoration(
+        color: AppColors.surface,
+        borderRadius: BorderRadius.circular(AppSpacing.radiusMd),
+        border: Border.all(color: AppColors.border),
+      ),
+      child: Row(
+        children: [
+          ReorderableDragStartListener(
+            index: index,
+            child: const Padding(
+              padding: EdgeInsets.all(AppSpacing.sm),
+              child: Icon(Icons.drag_handle, color: AppColors.textMuted),
+            ),
+          ),
+          Expanded(child: Text(item.name, style: AppTextStyles.body)),
+          IconButton(
+            onPressed: () => _renameItem(item),
+            icon: const Icon(Icons.edit_outlined),
+            tooltip: 'Rename ${item.name}',
+          ),
+          IconButton(
+            onPressed: () => setState(() => _items.removeAt(index)),
+            icon: const Icon(Icons.close),
+            tooltip: 'Remove ${item.name}',
+          ),
+        ],
       ),
     );
   }

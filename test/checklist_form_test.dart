@@ -53,7 +53,8 @@ void main() {
 
     await tester.enterText(
         find.widgetWithText(TextFormField, 'Checklist name'), 'Gym bag');
-    tester.widget<Chip>(find.widgetWithText(Chip, 'Gym shoes')).onDeleted!();
+    await tester.ensureVisible(find.byTooltip('Remove Gym shoes'));
+    await tester.tap(find.byTooltip('Remove Gym shoes'));
     await tester.pump();
     await addItem(tester, 'Lock');
     await tapSave(tester);

@@ -9,7 +9,7 @@ import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
 import '../widgets/secondary_button.dart';
 
-/// Third tab: saved weather cities, preferences and log out.
+/// Third tab: saved weather cities and log out.
 class SettingsScreen extends StatefulWidget {
   const SettingsScreen({super.key});
 
@@ -18,9 +18,6 @@ class SettingsScreen extends StatefulWidget {
 }
 
 class _SettingsScreenState extends State<SettingsScreen> {
-  bool _remindersOn = false;
-  bool _darkModeOn = false;
-
   Future<void> _addCity() async {
     final settings = context.read<SettingsProvider>();
     final city = await showDialog<String>(
@@ -132,27 +129,6 @@ class _SettingsScreenState extends State<SettingsScreen> {
               onPressed: settings.isLoaded ? _addCity : null,
               icon: const Icon(Icons.add),
               label: const Text('Add city'),
-            ),
-          ),
-          const SizedBox(height: AppSpacing.md),
-          const _SectionLabel('Preferences'),
-          Card(
-            child: Column(
-              children: [
-                SwitchListTile(
-                  title: const Text('Reminder notifications', style: AppTextStyles.body),
-                  subtitle: const Text('Coming in a later step', style: AppTextStyles.caption),
-                  value: _remindersOn,
-                  onChanged: (value) => setState(() => _remindersOn = value),
-                ),
-                const Divider(),
-                SwitchListTile(
-                  title: const Text('Dark mode', style: AppTextStyles.body),
-                  subtitle: const Text('Coming in a later step', style: AppTextStyles.caption),
-                  value: _darkModeOn,
-                  onChanged: (value) => setState(() => _darkModeOn = value),
-                ),
-              ],
             ),
           ),
           const SizedBox(height: AppSpacing.xl),

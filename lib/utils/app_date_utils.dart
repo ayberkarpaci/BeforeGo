@@ -13,9 +13,6 @@ class AppDateUtils {
   /// "3 Nov"
   static String shortDate(DateTime date) => '${date.day} ${_months[date.month - 1]}';
 
-  /// "3 Nov 2026"
-  static String longDate(DateTime date) => '${shortDate(date)} ${date.year}';
-
   /// "today", "yesterday", "5 days ago" or "3 Nov" for older dates.
   static String relativeDate(DateTime date, {DateTime? now}) {
     final today = _dayOnly(now ?? DateTime.now());

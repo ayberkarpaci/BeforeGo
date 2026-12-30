@@ -5,9 +5,8 @@ import 'package:before_go/utils/app_date_utils.dart';
 void main() {
   final now = DateTime(2026, 11, 13, 15, 30);
 
-  test('shortDate and longDate use short month names', () {
+  test('shortDate uses short month names', () {
     expect(AppDateUtils.shortDate(DateTime(2026, 11, 3)), '3 Nov');
-    expect(AppDateUtils.longDate(DateTime(2026, 1, 25)), '25 Jan 2026');
   });
 
   test('relativeDate describes recent days in words', () {

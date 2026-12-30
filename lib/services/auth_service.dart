@@ -2,6 +2,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 import 'package:firebase_auth/firebase_auth.dart';
 
 import '../models/app_user.dart';
+import 'offline_write.dart';
 
 /// All Firebase Authentication calls go through this class, so screens and
 /// providers never import firebase_auth themselves.
@@ -68,11 +69,13 @@ class AuthService {
   }
 
   /// Writes users/{uid} with email, displayName and createdAt. The uid is the
-  /// document id, so it is not stored again inside the document.
+  /// document id, so it is not stored again inside the document. Without a
+  /// connection Firestore keeps the profile on the phone and sends it later,
+  /// so Sign Up does not wait for the server.
   Future<void> _saveProfile(AppUser user) {
     final data = user.toMap()..remove('id');
     data['createdAt'] = FieldValue.serverTimestamp();
-    return _firestore.collection('users').doc(user.id).set(data);
+    return offlineWrite(_firestore.collection('users').doc(user.id).set(data));
   }
 
   AppUser? _toAppUser(User? user) {

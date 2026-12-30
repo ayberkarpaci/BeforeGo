@@ -70,14 +70,15 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
     return null;
   }
 
-  bool _hasItem(String name) {
-    return _items.any((item) => item.name.toLowerCase() == name.toLowerCase());
+  bool _hasItem(String name, {ChecklistItem? except}) {
+    return _items.any((item) =>
+        item != except && item.name.toLowerCase() == name.toLowerCase());
   }
 
-  String? _validateItem(String? value) {
+  String? _validateItem(String? value, {ChecklistItem? except}) {
     final name = (value ?? '').trim();
     if (name.length > _maxLength) return 'Use at most $_maxLength characters';
-    if (name.isNotEmpty && _hasItem(name)) {
+    if (name.isNotEmpty && _hasItem(name, except: except)) {
       return 'This item is already on the list';
     }
     return null;
@@ -95,6 +96,20 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
       _itemController.clear();
       _showItemsError = false;
     });
+  }
+
+  Future<void> _renameItem(ChecklistItem item) async {
+    final name = await showDialog<String>(
+      context: context,
+      builder: (context) => _RenameDialog(
+        name: item.name,
+        validator: (value) => (value ?? '').trim().isEmpty
+            ? 'Please enter a name'
+            : _validateItem(value, except: item),
+      ),
+    );
+    if (name == null || !mounted) return;
+    setState(() => _items[_items.indexOf(item)] = item.copyWith(name: name));
   }
 
   Future<void> _save() async {
@@ -201,7 +216,10 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
               children: [
                 for (var i = 0; i < _items.length; i++)
                   Chip(
-                    label: Text(_items[i].name),
+                    label: GestureDetector(
+                      onTap: () => _renameItem(_items[i]),
+                      child: Text(_items[i].name),
+                    ),
                     onDeleted: () => setState(() => _items.removeAt(i)),
                   ),
               ],
@@ -246,6 +264,60 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
           color: selected ? AppColors.primary : AppColors.textMuted,
         ),
       ),
+    );
+  }
+}
+
+class _RenameDialog extends StatefulWidget {
+  final String name;
+  final String? Function(String?) validator;
+
+  const _RenameDialog({required this.name, required this.validator});
+
+  @override
+  State<_RenameDialog> createState() => _RenameDialogState();
+}
+
+class _RenameDialogState extends State<_RenameDialog> {
+  final _formKey = GlobalKey<FormState>();
+  late final _controller = TextEditingController(text: widget.name);
+
+  @override
+  void dispose() {
+    _controller.dispose();
+    super.dispose();
+  }
+
+  void _rename() {
+    if (!_formKey.currentState!.validate()) return;
+    Navigator.pop(context, _controller.text.trim());
+  }
+
+  @override
+  Widget build(BuildContext context) {
+    return AlertDialog(
+      title: const Text('Rename item'),
+      content: Form(
+        key: _formKey,
+        child: AppTextField(
+          label: 'Item name',
+          controller: _controller,
+          validator: widget.validator,
+          textCapitalization: TextCapitalization.sentences,
+          textInputAction: TextInputAction.done,
+          onFieldSubmitted: (_) => _rename(),
+        ),
+      ),
+      actions: [
+        TextButton(
+          onPressed: () => Navigator.pop(context),
+          child: const Text('Cancel'),
+        ),
+        TextButton(
+          onPressed: _rename,
+          child: const Text('Rename'),
+        ),
+      ],
     );
   }
 }

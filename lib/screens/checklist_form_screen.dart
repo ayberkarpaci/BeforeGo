@@ -5,9 +5,11 @@ import '../models/checklist.dart';
 import '../models/checklist_colors.dart';
 import '../models/checklist_icons.dart';
 import '../models/checklist_item.dart';
+import '../providers/auth_provider.dart';
 import '../providers/checklist_provider.dart';
 import '../providers/settings_provider.dart';
 import '../routes.dart';
+import '../services/draft_service.dart';
 import '../utils/app_colors.dart';
 import '../utils/app_spacing.dart';
 import '../utils/app_text_styles.dart';
@@ -36,6 +38,7 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
   Checklist? _checklist;
   String _city = '';
   bool _loaded = false;
+  String? _uid;
 
   @override
   void didChangeDependencies() {
@@ -57,6 +60,45 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
 
     // The checklist's city may have been removed in Settings since it was made.
     if (!settings.cities.contains(_city)) _city = settings.defaultCity;
+
+    _uid = context.read<AuthProvider>().user?.id;
+    if (_checklist == null) _loadDraft();
+  }
+
+  Future<void> _loadDraft() async {
+    final uid = _uid;
+    if (uid == null) return;
+    final draft = await context.read<DraftService>().load(uid);
+    if (!mounted) return;
+
+    if (draft != null) {
+      final cities = context.read<SettingsProvider>().cities;
+      setState(() {
+        _nameController.text = draft.title;
+        if (cities.contains(draft.city)) _city = draft.city;
+        _iconName = draft.iconName;
+        _colorName = draft.colorName;
+        _items.addAll(draft.items);
+      });
+    }
+    _nameController.addListener(_saveDraft);
+  }
+
+  void _saveDraft() {
+    final uid = _uid;
+    if (uid == null || _checklist != null) return;
+
+    final drafts = context.read<DraftService>();
+    if (_nameController.text.trim().isEmpty && _items.isEmpty) {
+      drafts.delete(uid);
+    } else {
+      drafts.save(uid, _newChecklist(_nameController.text));
+    }
+  }
+
+  void _change(VoidCallback change) {
+    setState(change);
+    _saveDraft();
   }
 
   @override
@@ -91,7 +133,7 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
     final name = _itemController.text.trim();
     if (name.isEmpty || _validateItem(name) != null) return;
 
-    setState(() {
+    _change(() {
       _items.add(ChecklistItem(
         id: '${DateTime.now().microsecondsSinceEpoch}',
         name: name,
@@ -112,11 +154,11 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
       ),
     );
     if (name == null || !mounted) return;
-    setState(() => _items[_items.indexOf(item)] = item.copyWith(name: name));
+    _change(() => _items[_items.indexOf(item)] = item.copyWith(name: name));
   }
 
   void _moveItem(int oldIndex, int newIndex) {
-    setState(() => _items.insert(newIndex, _items.removeAt(oldIndex)));
+    _change(() => _items.insert(newIndex, _items.removeAt(oldIndex)));
   }
 
   Future<void> _save() async {
@@ -144,6 +186,10 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
       SnackBar(content: Text(error ?? 'Checklist saved')),
     );
     if (error == null) {
+      if (_checklist == null && _uid != null) {
+        _nameController.removeListener(_saveDraft);
+        context.read<DraftService>().delete(_uid!);
+      }
       Navigator.pushNamedAndRemoveUntil(
         context,
         AppRoutes.home,
@@ -183,7 +229,7 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
             const SizedBox(height: AppSpacing.md),
             CityDropdown(
               value: _city,
-              onChanged: (city) => setState(() => _city = city),
+              onChanged: (city) => _change(() => _city = city),
             ),
             const SizedBox(height: AppSpacing.lg),
             const Text('ICON', style: AppTextStyles.label),
@@ -285,7 +331,7 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
             tooltip: 'Rename ${item.name}',
           ),
           IconButton(
-            onPressed: () => setState(() => _items.removeAt(index)),
+            onPressed: () => _change(() => _items.removeAt(index)),
             icon: const Icon(Icons.close),
             tooltip: 'Remove ${item.name}',
           ),
@@ -300,7 +346,7 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
     return Tooltip(
       message: name,
       child: InkWell(
-        onTap: () => setState(() => _colorName = name),
+        onTap: () => _change(() => _colorName = name),
         customBorder: const CircleBorder(),
         child: CircleAvatar(
           backgroundColor: color,
@@ -316,7 +362,7 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
     final selected = name == _iconName;
 
     return InkWell(
-      onTap: () => setState(() => _iconName = name),
+      onTap: () => _change(() => _iconName = name),
       borderRadius: BorderRadius.circular(AppSpacing.radiusSm),
       child: Container(
         padding: const EdgeInsets.all(AppSpacing.sm),

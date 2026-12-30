@@ -13,6 +13,7 @@ import 'routes.dart';
 import 'services/auth_service.dart';
 import 'services/checklist_service.dart';
 import 'services/connectivity_service.dart';
+import 'services/draft_service.dart';
 import 'services/settings_service.dart';
 import 'services/weather_cache_service.dart';
 import 'services/weather_service.dart';
@@ -36,6 +37,7 @@ class BeforeGoApp extends StatelessWidget {
     this.sessionService,
     this.connectivityService,
     this.weatherCacheService,
+    this.draftService,
   });
 
   /// Tests pass fake services here so the app runs without Firebase.
@@ -46,6 +48,7 @@ class BeforeGoApp extends StatelessWidget {
   final ConnectivityService? connectivityService;
   final WeatherCacheService? weatherCacheService;
   final SessionService? sessionService;
+  final DraftService? draftService;
 
   /// App-wide state shared by several screens (signed-in user, checklists,
   /// sessions, settings, weather). Add your provider here when you push it,
@@ -84,6 +87,7 @@ class BeforeGoApp extends StatelessWidget {
       create: (_) =>
           ConnectivityProvider(connectivityService ?? ConnectivityService()),
     ),
+    Provider(create: (_) => draftService ?? DraftService()),
   ];
 
   @override

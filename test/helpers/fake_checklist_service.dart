@@ -10,12 +10,14 @@ import 'package:before_go/providers/session_provider.dart';
 import 'package:before_go/providers/settings_provider.dart';
 import 'package:before_go/providers/weather_provider.dart';
 import 'package:before_go/services/checklist_service.dart';
+import 'package:before_go/services/draft_service.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
 
 import 'fake_auth_service.dart';
 import 'fake_connectivity_service.dart';
+import 'fake_draft_service.dart';
 import 'fake_session_service.dart';
 import 'fake_settings_service.dart';
 import 'fake_weather_cache_service.dart';
@@ -119,6 +121,7 @@ Widget withChecklists(
   FakeWeatherService? weather,
   FakeSessionService? sessions,
   FakeConnectivityService? connectivity,
+  FakeDraftService? drafts,
 }) {
   // The real app always has AuthProvider above ChecklistProvider, and the
   // start route (AuthGate) reads it, so tests get a signed-in test user too.
@@ -152,6 +155,7 @@ Widget withChecklists(
         create: (_) =>
             ConnectivityProvider(connectivity ?? FakeConnectivityService()),
       ),
+      Provider<DraftService>(create: (_) => drafts ?? FakeDraftService()),
     ],
     child: child,
   );

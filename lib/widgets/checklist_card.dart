@@ -23,6 +23,7 @@ class ChecklistCard extends StatelessWidget {
   @override
   Widget build(BuildContext context) {
     final oftenForgotten = checklist.oftenForgottenCount;
+    final itemCount = checklist.items.length;
 
     return Card(
       clipBehavior: Clip.antiAlias,
@@ -58,7 +59,8 @@ class ChecklistCard extends StatelessWidget {
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
-                      '${checklist.city} · ${checklist.items.length} items',
+                      '${checklist.city} · $itemCount '
+                      '${itemCount == 1 ? 'item' : 'items'}',
                       style: AppTextStyles.caption,
                       maxLines: 1,
                       overflow: TextOverflow.ellipsis,

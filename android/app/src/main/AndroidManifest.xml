@@ -1,6 +1,8 @@
 <manifest xmlns:android="http://schemas.android.com/apk/res/android">
+    <!-- Firebase, the weather API and the cover photos need the internet. -->
+    <uses-permission android:name="android.permission.INTERNET"/>
     <application
-        android:label="before_go"
+        android:label="BeforeGo"
         android:name="${applicationName}"
         android:icon="@mipmap/ic_launcher">
         <activity

@@ -116,11 +116,26 @@ class CityWeatherBanner extends StatefulWidget {
   State<CityWeatherBanner> createState() => _CityWeatherBannerState();
 }
 
-class _CityWeatherBannerState extends State<CityWeatherBanner> {
+class _CityWeatherBannerState extends State<CityWeatherBanner>
+    with WidgetsBindingObserver {
   @override
   void initState() {
     super.initState();
+    WidgetsBinding.instance.addObserver(this);
     _load();
+  }
+
+  @override
+  void dispose() {
+    WidgetsBinding.instance.removeObserver(this);
+    super.dispose();
+  }
+
+  // Coming back to the app may be on a new day; the provider only downloads
+  // again when the forecast is not from today.
+  @override
+  void didChangeAppLifecycleState(AppLifecycleState state) {
+    if (state == AppLifecycleState.resumed) _load();
   }
 
   @override

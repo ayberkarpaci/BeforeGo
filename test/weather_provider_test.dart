@@ -190,4 +190,38 @@ void main() {
       },
     );
   });
+
+  group('new day', () {
+    test('downloads again when the forecast is from yesterday', () async {
+      var now = DateTime(2026, 12, 29, 23, 50);
+      final service = FakeWeatherService();
+      final provider = WeatherProvider(
+        service,
+        cache: FakeWeatherCacheService(),
+        now: () => now,
+      );
+      await provider.load('Istanbul');
+
+      now = DateTime(2026, 12, 30, 8, 0);
+      await provider.load('Istanbul');
+
+      expect(service.calls, 2);
+    });
+
+    test('does not download again on the same day', () async {
+      var now = DateTime(2026, 12, 30, 8, 0);
+      final service = FakeWeatherService();
+      final provider = WeatherProvider(
+        service,
+        cache: FakeWeatherCacheService(),
+        now: () => now,
+      );
+      await provider.load('Istanbul');
+
+      now = DateTime(2026, 12, 30, 22, 0);
+      await provider.load('Istanbul');
+
+      expect(service.calls, 1);
+    });
+  });
 }

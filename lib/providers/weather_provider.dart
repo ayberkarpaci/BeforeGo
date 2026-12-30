@@ -8,7 +8,8 @@ import '../services/weather_service.dart';
 /// own loading and error state, so Home and Packing can show different
 /// cities at the same time. A loaded city is not fetched again. When the
 /// download fails, the last forecast saved on the phone is shown instead,
-/// with the time it was downloaded.
+/// with the time it was downloaded. On a new day the forecast is downloaded
+/// again, because yesterday's tip is no longer right.
 class WeatherProvider extends ChangeNotifier {
   WeatherProvider(
     this._service, {
@@ -25,6 +26,7 @@ class WeatherProvider extends ChangeNotifier {
   final Set<String> _loading = {};
   final Map<String, String> _errors = {};
   final Map<String, DateTime> _savedAt = {};
+  final Map<String, DateTime> _downloadedOn = {};
 
   WeatherInfo? weatherFor(String city) => _weather[city];
 
@@ -53,7 +55,10 @@ class WeatherProvider extends ChangeNotifier {
   /// Loads the city once. Call it again after an error, or while a saved
   /// copy is shown, to try the download again.
   Future<void> load(String city) async {
-    final fresh = _weather.containsKey(city) && !_savedAt.containsKey(city);
+    final fresh =
+        _weather.containsKey(city) &&
+        !_savedAt.containsKey(city) &&
+        _isToday(_downloadedOn[city]);
     if (fresh || _loading.contains(city)) return;
 
     _loading.add(city);
@@ -64,6 +69,7 @@ class WeatherProvider extends ChangeNotifier {
       final weather = await _service.fetchToday(city);
       _weather[city] = weather;
       _savedAt.remove(city);
+      _downloadedOn[city] = _now();
       await _save(weather);
     } on WeatherException catch (e) {
       await _showSavedOr(city, e.message);
@@ -73,6 +79,14 @@ class WeatherProvider extends ChangeNotifier {
       _loading.remove(city);
       notifyListeners();
     }
+  }
+
+  bool _isToday(DateTime? time) {
+    if (time == null) return false;
+    final now = _now();
+    return time.year == now.year &&
+        time.month == now.month &&
+        time.day == now.day;
   }
 
   // Shows the last saved forecast; without one the error stays visible.

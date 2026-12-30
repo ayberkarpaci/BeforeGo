@@ -111,4 +111,33 @@ void main() {
       'Updated 27 Dec 08:00',
     );
   });
+
+  testWidgets('coming back to the app loads a stale forecast again', (
+    tester,
+  ) async {
+    var now = DateTime(2026, 12, 29, 23, 50);
+    final service = FakeWeatherService();
+    await tester.pumpWidget(
+      ChangeNotifierProvider(
+        create: (_) => WeatherProvider(
+          service,
+          cache: FakeWeatherCacheService(),
+          now: () => now,
+        ),
+        child: MaterialApp(
+          theme: AppTheme.light,
+          home: const Scaffold(body: CityWeatherBanner(city: 'Istanbul')),
+        ),
+      ),
+    );
+    await tester.pumpAndSettle();
+    expect(service.calls, 1);
+
+    now = DateTime(2026, 12, 30, 8, 0);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.paused);
+    tester.binding.handleAppLifecycleStateChanged(AppLifecycleState.resumed);
+    await tester.pumpAndSettle();
+
+    expect(service.calls, 2);
+  });
 }

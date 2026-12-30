@@ -22,6 +22,8 @@ class ChecklistFormScreen extends StatefulWidget {
 }
 
 class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
+  static const int _maxLength = 40;
+
   String _iconName = ChecklistIcons.names.first;
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
@@ -61,12 +63,20 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
     super.dispose();
   }
 
+  String? _validateName(String? value) {
+    final name = (value ?? '').trim();
+    if (name.isEmpty) return 'Please enter a name';
+    if (name.length > _maxLength) return 'Use at most $_maxLength characters';
+    return null;
+  }
+
   bool _hasItem(String name) {
     return _items.any((item) => item.name.toLowerCase() == name.toLowerCase());
   }
 
   String? _validateItem(String? value) {
     final name = (value ?? '').trim();
+    if (name.length > _maxLength) return 'Use at most $_maxLength characters';
     if (name.isNotEmpty && _hasItem(name)) {
       return 'This item is already on the list';
     }
@@ -75,7 +85,7 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
 
   void _addItem() {
     final name = _itemController.text.trim();
-    if (name.isEmpty || _hasItem(name)) return;
+    if (name.isEmpty || _validateItem(name) != null) return;
 
     setState(() {
       _items.add(ChecklistItem(
@@ -143,7 +153,7 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
             AppTextField(
               label: 'Checklist name',
               controller: _nameController,
-              validator: FieldValidators.required('Please enter a name'),
+              validator: _validateName,
               textCapitalization: TextCapitalization.sentences,
             ),
             const SizedBox(height: AppSpacing.md),

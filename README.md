@@ -5,11 +5,19 @@ BeforeGo is a Flutter app for situation-based preparation checklists (Library, G
 Users tick items before leaving and record what they forgot afterwards. The app counts
 forgotten items and moves the most frequently forgotten ones to the top of the next checklist.
 Each checklist has a city, and a weather tip suggests extra items such as an umbrella.
+Checklists and the last weather forecast are kept on the phone, so the app also opens
+without a connection.
+
+## Install the app
+Download the Android APK from the
+[v1.0 release](https://github.com/ayberkarpaci/BeforeGo/releases/tag/v1.0) and open it on
+an Android phone or emulator. Android may ask you to allow installing apps from this source.
+The steps below are only needed to run the app from the source code.
 
 ## Requirements
 - Flutter **3.47.6** (stable channel), Dart **3.13.5**
 - An Android emulator or Chrome (`flutter run -d chrome`)
-- An internet connection (Firebase and the weather API)
+- An internet connection for the first log in and for new data (Firebase and the weather API)
 
 Check your setup with:
 ```bash
@@ -54,7 +62,12 @@ flutter run -d chrome
 ```
 
 Create an account on the Sign Up screen, or use the test account given in the
-Step 3 report. You stay logged in when the app is reopened until you log out.
+project report. You stay logged in when the app is reopened until you log out.
+
+To build the release APK (saved as `build/app/outputs/flutter-apk/app-release.apk`):
+```bash
+flutter build apk --release
+```
 
 ## Run the tests
 ```bash
@@ -65,7 +78,9 @@ The tests do not need Firebase or a network connection: services are replaced by
 in-memory fakes (`test/helpers/`) and Shared Preferences by mock values. They cover the
 models' `fromMap`/`toMap` (including missing fields), the services and providers, the score
 calculation, sign up and login errors, the screens' loading, empty and error states, and
-overflow on small (360×640) and large (412×915) screens.
+overflow on small (360×640) and large (412×915) screens. They also check saving without a
+connection, the offline banner, saved forecasts and drafts (including broken records), and
+that a second user on the same phone gets their own settings.
 
 ## Data and architecture
 | Data | Where it is stored |
@@ -74,7 +89,9 @@ overflow on small (360×640) and large (412×915) screens.
 | Checklists and their items | Firestore `users/{uid}/checklists/{id}` |
 | Packing sessions | Firestore `users/{uid}/sessions/{id}` |
 | Saved weather cities, default city and last open tab | Shared Preferences (`cities_{uid}`, `default_city_{uid}`, `last_tab_{uid}`) |
+| Unfinished new checklist | Shared Preferences (`draft_{uid}`) |
 | Weather forecast | [Open-Meteo](https://open-meteo.com) REST API (no API key) |
+| Last forecast of each city and its time | Shared Preferences (`weather_{city}`) |
 
 Screens never call Firebase, Shared Preferences or HTTP directly. Services in
 `lib/services/` do the reading and writing, and providers in `lib/providers/` share the
@@ -85,14 +102,38 @@ state with the screens, so a change made on one screen shows up on the others ri
 | `AuthProvider` | `AuthService` (Firebase Auth, `users/{uid}`) | Welcome, Login, Sign Up, Forgot Password, Settings (log out) |
 | `ChecklistProvider` | `ChecklistService` (Firestore checklists) | Home, Detail, New/Edit form, Packing, Forgot Report, Statistics |
 | `SessionProvider` | `SessionService` (Firestore sessions) | Packing, Forgot Report, Statistics |
-| `SettingsProvider` | `SettingsService` (Shared Preferences) | Settings, Home, New/Edit form |
-| `WeatherProvider` | `WeatherService` (Open-Meteo) | Home, Packing |
+| `SettingsProvider` | `SettingsService` (Shared Preferences) | Settings, Home, New/Edit form, bottom tabs |
+| `WeatherProvider` | `WeatherService` (Open-Meteo), `WeatherCacheService` (Shared Preferences) | Home, Packing |
+| `ConnectivityProvider` | `ConnectivityService` (`connectivity_plus`) | Offline banner above the tabs |
+
+The New/Edit form keeps its unfinished checklist with `DraftService`.
 
 `ChecklistProvider`, `SessionProvider` and `SettingsProvider` follow the signed-in user through
 `ChangeNotifierProxyProvider<AuthProvider, …>`. The first two listen to Firestore streams.
 When a Forgot Report is saved, each item's `totalForgets` and `recentForgets` (forgets in the
 last 5 sessions) are recalculated from the saved sessions. Items are sorted by
-`score = totalForgets + recentForgets`, so recent forgets count twice.
+`score = totalForgets + recentForgets`, so recent forgets count twice. Items with the same
+score stay in the order the user dragged them into.
+
+## Without a connection
+- Firestore keeps the checklists and sessions on the phone, so they can be opened offline.
+- Adding, editing and deleting a checklist waits at most 3 seconds for the server
+  (`lib/services/offline_write.dart`). The change stays on the phone and is sent when the
+  connection is back.
+- A banner above the tabs says that saved data is shown.
+- When the weather cannot be downloaded, the last saved forecast is shown with its time.
+- Settings and drafts are saved separately for each user. A saved value that is missing or
+  broken is ignored and the default is used. Passwords are never saved by the app.
+
+## Known issues
+- Finishing a packing session or a Forgot Report without a connection waits until the
+  connection is back.
+- Item scores change when a Forgot Report is saved, not when packing is finished, so an
+  "Often forgotten" label can stay longer than five sessions.
+- After the connection is back, a saved forecast is replaced only when a screen that shows
+  the weather is opened again.
+- In Chrome the checklists are not kept offline, because Firestore's saved cache is off on
+  the web by default. Use Android to try the app without a connection.
 
 ## Project structure
 ```
@@ -136,7 +177,7 @@ TA: Emirhan Özkan · LA: Ayşe Çamlı
 
 | Name | Student ID |
 |---|---|
-| Ayberk Arpacı (Step 1 and Step 3 Coordinator) | 32525 |
+| Ayberk Arpacı (Step 1, Step 3 and Step 5 Coordinator) | 32525 |
 | Umut Ölçer | 32602 |
 | Doğukan Demirkılıç | 28407 |
 | Yusuf Metehan Yalçı | 33856 |

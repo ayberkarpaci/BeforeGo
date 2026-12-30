@@ -96,4 +96,20 @@ void main() {
     expect(copy.iconName, 'lab');
     expect(copy.city, 'Istanbul');
   });
+
+  test('items with the same score keep the order the user chose', () {
+    final checklist = Checklist(
+      id: 'c1',
+      title: 'Trip',
+      city: 'Istanbul',
+      iconName: 'trip',
+      items: [
+        for (var i = 0; i < 40; i++) ChecklistItem(id: 'i$i', name: 'Item $i'),
+        const ChecklistItem(id: 'top', name: 'Charger', totalForgets: 2),
+      ],
+    );
+
+    expect(checklist.sortedItems.map((item) => item.id),
+        ['top', for (var i = 0; i < 40; i++) 'i$i']);
+  });
 }

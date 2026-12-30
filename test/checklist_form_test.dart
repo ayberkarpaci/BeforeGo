@@ -95,4 +95,27 @@ void main() {
     expect(saved.items.map((item) => item.name), ['Laptop', 'Charger']);
     expect(saved.items[0].id, isNot(saved.items[1].id));
   });
+
+  testWidgets('Dragging an item keeps the new order and the scores',
+      (tester) async {
+    final service = FakeChecklistService(sampleChecklists);
+    await openForm(tester, service, gym);
+
+    final handle = find.byIcon(Icons.drag_handle).first;
+    await tester.ensureVisible(handle);
+    await tester.pumpAndSettle();
+    await tester.timedDrag(
+        handle, const Offset(0, 200), const Duration(seconds: 1));
+    await tester.pumpAndSettle();
+    await tapSave(tester);
+
+    final saved = service.saved.firstWhere((c) => c.id == 'gym');
+    expect(saved.items.map((item) => item.id), ['g2', 'g3', 'g1']);
+
+    for (final item in saved.items) {
+      final before = gym.items.firstWhere((old) => old.id == item.id);
+      expect(item.totalForgets, before.totalForgets);
+      expect(item.recentForgets, before.recentForgets);
+    }
+  });
 }

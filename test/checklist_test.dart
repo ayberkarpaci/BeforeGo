@@ -4,6 +4,7 @@ import 'package:flutter_test/flutter_test.dart';
 
 import 'package:before_go/models/checklist.dart';
 import 'package:before_go/models/checklist_item.dart';
+import 'package:before_go/utils/app_colors.dart';
 
 void main() {
   test('toMap and fromMap keep every field', () {
@@ -111,5 +112,23 @@ void main() {
 
     expect(checklist.sortedItems.map((item) => item.id),
         ['top', for (var i = 0; i < 40; i++) 'i$i']);
+  });
+
+  test('the color is saved, and old checklists are green', () {
+    const checklist = Checklist(
+      id: 'c1',
+      title: 'Gym',
+      city: 'Istanbul',
+      iconName: 'gym',
+      colorName: 'blue',
+      items: [],
+    );
+
+    final copy = Checklist.fromMap('c1', checklist.toMap());
+    expect(copy.colorName, 'blue');
+    expect(copy.copyWith(title: 'Pool').color, checklist.color);
+
+    final old = Checklist.fromMap('c2', {'title': 'Library'});
+    expect(old.color, AppColors.primary);
   });
 }

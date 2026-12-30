@@ -36,6 +36,20 @@ class WeatherProvider extends ChangeNotifier {
   /// from the phone. Null for a forecast that was just downloaded.
   DateTime? savedAt(String city) => _savedAt[city];
 
+  bool _offline = false;
+
+  /// Called with the connection state. When the connection comes back,
+  /// every city that shows a saved copy or an error is downloaded again.
+  void setOffline(bool offline) {
+    final cameBack = _offline && !offline;
+    _offline = offline;
+    if (!cameBack) return;
+    final stale = {..._savedAt.keys, ..._errors.keys};
+    for (final city in stale) {
+      load(city);
+    }
+  }
+
   /// Loads the city once. Call it again after an error, or while a saved
   /// copy is shown, to try the download again.
   Future<void> load(String city) async {

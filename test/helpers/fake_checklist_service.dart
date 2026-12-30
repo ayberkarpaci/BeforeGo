@@ -146,14 +146,16 @@ Widget withChecklists(
           ..setUser('test-user'),
       ),
       ChangeNotifierProvider(
+        create: (_) =>
+            ConnectivityProvider(connectivity ?? FakeConnectivityService()),
+      ),
+      ChangeNotifierProxyProvider<ConnectivityProvider, WeatherProvider>(
         create: (_) => WeatherProvider(
           weather ?? FakeWeatherService(),
           cache: FakeWeatherCacheService(),
         ),
-      ),
-      ChangeNotifierProvider(
-        create: (_) =>
-            ConnectivityProvider(connectivity ?? FakeConnectivityService()),
+        update: (_, connectivity, provider) =>
+            provider!..setOffline(connectivity.isOffline),
       ),
       Provider<DraftService>(create: (_) => drafts ?? FakeDraftService()),
     ],

@@ -131,4 +131,63 @@ void main() {
       expect(service.calls, 2);
     });
   });
+
+  group('connection coming back', () {
+    test('downloads a city that showed a saved copy', () async {
+      final service = FakeWeatherService()
+        ..failWith = WeatherService.failedMessage;
+      final cache = FakeWeatherCacheService({
+        'Istanbul': SavedWeather(
+          sampleWeather['Istanbul']!,
+          DateTime(2026, 12, 29, 9),
+        ),
+      });
+      final provider = WeatherProvider(service, cache: cache)..setOffline(true);
+      await provider.load('Istanbul');
+      expect(provider.savedAt('Istanbul'), isNotNull);
+
+      service.failWith = null;
+      provider.setOffline(false);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(provider.savedAt('Istanbul'), isNull);
+      expect(service.calls, 2);
+    });
+
+    test('downloads a city that showed an error', () async {
+      final service = FakeWeatherService()
+        ..failWith = WeatherService.failedMessage;
+      final provider = WeatherProvider(
+        service,
+        cache: FakeWeatherCacheService(),
+      )..setOffline(true);
+      await provider.load('Istanbul');
+
+      service.failWith = null;
+      provider.setOffline(false);
+      await Future<void>.delayed(Duration.zero);
+
+      expect(provider.errorFor('Istanbul'), isNull);
+      expect(provider.weatherFor('Istanbul'), isNotNull);
+    });
+
+    test(
+      'leaves fresh cities alone and does nothing while still offline',
+      () async {
+        final service = FakeWeatherService();
+        final provider = WeatherProvider(
+          service,
+          cache: FakeWeatherCacheService(),
+        );
+        await provider.load('Istanbul');
+
+        provider.setOffline(false);
+        provider.setOffline(true);
+        provider.setOffline(false);
+        await Future<void>.delayed(Duration.zero);
+
+        expect(service.calls, 1);
+      },
+    );
+  });
 }

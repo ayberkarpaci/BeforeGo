@@ -72,17 +72,20 @@ class BeforeGoApp extends StatelessWidget {
       create: (_) => SettingsProvider(settingsService ?? SettingsService()),
       update: (_, auth, settings) => settings!..setUser(auth.user?.id),
     ),
-    // Today's forecast per city from Open-Meteo, for Home and Packing.
-    ChangeNotifierProvider(
-      create: (_) => WeatherProvider(
-        weatherService ?? WeatherService(),
-        cache: weatherCacheService,
-      ),
-    ),
     // Whether the phone is offline, for the offline banner.
     ChangeNotifierProvider(
       create: (_) =>
           ConnectivityProvider(connectivityService ?? ConnectivityService()),
+    ),
+    // Today's forecast per city from Open-Meteo, for Home and Packing.
+    // Downloads again when the connection comes back.
+    ChangeNotifierProxyProvider<ConnectivityProvider, WeatherProvider>(
+      create: (_) => WeatherProvider(
+        weatherService ?? WeatherService(),
+        cache: weatherCacheService,
+      ),
+      update: (_, connectivity, weather) =>
+          weather!..setOffline(connectivity.isOffline),
     ),
     Provider(create: (_) => draftService ?? DraftService()),
   ];

@@ -23,6 +23,9 @@ class FakeFirestore extends Fake implements FirebaseFirestore {
   /// The writes that were handed to Firestore, e.g. `delete gym`.
   final List<String> writes = [];
 
+  /// The fields of the last document that was set.
+  Map<String, dynamic>? lastSet;
+
   @override
   CollectionReference<Map<String, dynamic>> collection(String path) =>
       FakeCollection(this);
@@ -58,8 +61,10 @@ class FakeDocument extends Fake
       FakeCollection(fake);
 
   @override
-  Future<void> set(Map<String, dynamic> data, [SetOptions? options]) =>
-      _write('set');
+  Future<void> set(Map<String, dynamic> data, [SetOptions? options]) {
+    fake.lastSet = data;
+    return _write('set');
+  }
 
   @override
   Future<void> update(Map<Object, Object?> data) => _write('update');
@@ -113,6 +118,31 @@ void main() {
         expect(finished, isTrue);
         expect(error, isNull);
       });
+    });
+  });
+
+  group('Undo after a delete', () {
+    test('gives dates to a checklist that never got them', () async {
+      final firestore = FakeFirestore(() async {});
+
+      // Made without a connection, so the server has not set its dates yet.
+      expect(gym.createdAt, isNull);
+      await providerFor(firestore).restore(gym);
+
+      expect(firestore.lastSet!['createdAt'], isA<FieldValue>());
+      expect(firestore.lastSet!['updatedAt'], isA<FieldValue>());
+    });
+
+    test('keeps the dates of a checklist that has them', () async {
+      final firestore = FakeFirestore(() async {});
+      final created = DateTime(2026, 12, 19);
+
+      await providerFor(
+        firestore,
+      ).restore(gym.copyWith(createdAt: created, updatedAt: created));
+
+      expect(firestore.lastSet!['createdAt'], created);
+      expect(firestore.lastSet!['updatedAt'], created);
     });
   });
 

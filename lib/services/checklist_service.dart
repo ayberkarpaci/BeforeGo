@@ -62,11 +62,14 @@ class ChecklistService {
   }
 
   /// Writes a deleted checklist back with its old id and dates, used by the
-  /// Undo button after a delete.
+  /// Undo button after a delete. A checklist made without a connection has
+  /// no dates yet, so the server sets them.
   Future<void> restore(String uid, Checklist checklist) {
-    return offlineWrite(
-      _checklists(uid).doc(checklist.id).set(checklist.toMap()),
-    );
+    return offlineWrite(_checklists(uid).doc(checklist.id).set({
+      ...checklist.toMap(),
+      'createdAt': checklist.createdAt ?? FieldValue.serverTimestamp(),
+      'updatedAt': checklist.updatedAt ?? FieldValue.serverTimestamp(),
+    }));
   }
 
   static int _newestFirst(Checklist a, Checklist b) {

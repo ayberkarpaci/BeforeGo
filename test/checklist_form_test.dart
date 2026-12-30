@@ -32,6 +32,9 @@ Future<void> openForm(
 
 Future<void> addItem(WidgetTester tester, String name) async {
   await tester.enterText(find.widgetWithText(TextFormField, 'Add item'), name);
+  await tester.pumpAndSettle();
+  await tester.ensureVisible(find.byTooltip('Add item'));
+  await tester.pumpAndSettle();
   await tester.tap(find.byTooltip('Add item'));
   await tester.pump();
 }
@@ -42,6 +45,7 @@ Future<void> tapSave(WidgetTester tester) async {
     200,
     scrollable: find.byType(Scrollable).first,
   );
+  await tester.pumpAndSettle();
   await tester.tap(find.text('Save'));
   await tester.pumpAndSettle();
 }
@@ -53,7 +57,9 @@ void main() {
 
     await tester.enterText(
         find.widgetWithText(TextFormField, 'Checklist name'), 'Gym bag');
+    await tester.pumpAndSettle();
     await tester.ensureVisible(find.byTooltip('Remove Gym shoes'));
+    await tester.pumpAndSettle();
     await tester.tap(find.byTooltip('Remove Gym shoes'));
     await tester.pump();
     await addItem(tester, 'Lock');

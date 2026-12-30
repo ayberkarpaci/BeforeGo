@@ -32,17 +32,29 @@ class ChecklistCard extends StatelessWidget {
           padding: const EdgeInsets.all(AppSpacing.sm),
           child: Row(
             children: [
-              _CoverImage(url: checklist.coverImageUrl, icon: checklist.icon),
+              _CoverImage(
+                url: checklist.coverImageUrl,
+                icon: checklist.icon,
+                color: checklist.color,
+              ),
               const SizedBox(width: AppSpacing.md),
               Expanded(
                 child: Column(
                   crossAxisAlignment: CrossAxisAlignment.start,
                   children: [
-                    Text(
-                      checklist.title,
-                      style: AppTextStyles.bodyBold,
-                      maxLines: 1,
-                      overflow: TextOverflow.ellipsis,
+                    Row(
+                      children: [
+                        Icon(checklist.icon, color: checklist.color, size: 18),
+                        const SizedBox(width: AppSpacing.xs),
+                        Expanded(
+                          child: Text(
+                            checklist.title,
+                            style: AppTextStyles.bodyBold,
+                            maxLines: 1,
+                            overflow: TextOverflow.ellipsis,
+                          ),
+                        ),
+                      ],
                     ),
                     const SizedBox(height: AppSpacing.xs),
                     Text(
@@ -81,8 +93,13 @@ class ChecklistCard extends StatelessWidget {
 class _CoverImage extends StatelessWidget {
   final String url;
   final IconData icon;
+  final Color color;
 
-  const _CoverImage({required this.url, required this.icon});
+  const _CoverImage({
+    required this.url,
+    required this.icon,
+    required this.color,
+  });
 
   static const double _size = 64;
 
@@ -92,7 +109,7 @@ class _CoverImage extends StatelessWidget {
     final fallback = Container(
       color: AppColors.primaryLight,
       alignment: Alignment.center,
-      child: Icon(icon, color: AppColors.primary),
+      child: Icon(icon, color: color),
     );
 
     return ClipRRect(

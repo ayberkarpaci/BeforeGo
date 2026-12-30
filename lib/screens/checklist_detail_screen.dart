@@ -109,7 +109,7 @@ class ChecklistDetailScreen extends StatelessWidget {
       height: 140,
       color: AppColors.primaryLight,
       alignment: Alignment.center,
-      child: Icon(checklist.icon, color: AppColors.primary, size: 48),
+      child: Icon(checklist.icon, color: checklist.color, size: 48),
     );
   }
 

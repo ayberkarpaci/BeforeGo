@@ -96,6 +96,7 @@ class FakeChecklistService extends ChecklistService {
         title: c.title,
         city: c.city,
         iconName: c.iconName,
+        colorName: c.colorName,
         items: c.items,
         sessionCount: c.sessionCount,
         lastPacked: c.lastPacked,

@@ -2,6 +2,7 @@ import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
 
 import '../models/checklist.dart';
+import '../models/checklist_colors.dart';
 import '../models/checklist_icons.dart';
 import '../models/checklist_item.dart';
 import '../providers/checklist_provider.dart';
@@ -25,6 +26,7 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
   static const int _maxLength = 40;
 
   String _iconName = ChecklistIcons.names.first;
+  String _colorName = ChecklistColors.names.first;
   final _formKey = GlobalKey<FormState>();
   final _nameController = TextEditingController();
   final _itemController = TextEditingController();
@@ -49,6 +51,7 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
       _nameController.text = _checklist!.title;
       _city = _checklist!.city;
       _iconName = _checklist!.iconName;
+      _colorName = _checklist!.colorName;
       _items.addAll(_checklist!.items);
     }
 
@@ -131,6 +134,7 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
             title: name,
             city: _city,
             iconName: _iconName,
+            colorName: _colorName,
             items: List.of(_items),
           ));
     if (!mounted) return;
@@ -154,6 +158,7 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
       title: name,
       city: _city,
       iconName: _iconName,
+      colorName: _colorName,
       items: List.of(_items),
     );
   }
@@ -188,6 +193,16 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
               runSpacing: AppSpacing.sm,
               children: [
                 for (final name in ChecklistIcons.names) _iconButton(name),
+              ],
+            ),
+            const SizedBox(height: AppSpacing.lg),
+            const Text('COLOR', style: AppTextStyles.label),
+            const SizedBox(height: AppSpacing.sm),
+            Wrap(
+              spacing: AppSpacing.sm,
+              runSpacing: AppSpacing.sm,
+              children: [
+                for (final name in ChecklistColors.names) _colorButton(name),
               ],
             ),
             const SizedBox(height: AppSpacing.lg),
@@ -275,6 +290,24 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
             tooltip: 'Remove ${item.name}',
           ),
         ],
+      ),
+    );
+  }
+
+  Widget _colorButton(String name) {
+    final color = ChecklistColors.colorFor(name);
+
+    return Tooltip(
+      message: name,
+      child: InkWell(
+        onTap: () => setState(() => _colorName = name),
+        customBorder: const CircleBorder(),
+        child: CircleAvatar(
+          backgroundColor: color,
+          child: color == ChecklistColors.colorFor(_colorName)
+              ? const Icon(Icons.check, color: AppColors.onPrimary)
+              : null,
+        ),
       ),
     );
   }

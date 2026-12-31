@@ -6,6 +6,7 @@ import 'package:before_go/models/checklist.dart';
 import 'package:before_go/models/checklist_item.dart';
 import 'package:before_go/routes.dart';
 import 'package:before_go/services/packing_progress_service.dart';
+import 'package:before_go/widgets/item_tile.dart';
 
 import 'helpers/fake_checklist_service.dart';
 import 'helpers/fake_packing_progress_service.dart';
@@ -93,11 +94,17 @@ void main() {
     expect(find.text('Umbrella'), findsOneWidget);
     expect(find.text('1 of $total ready'), findsOneWidget);
 
-    await tester.ensureVisible(find.text('Umbrella'));
-    await tester.tap(find.text('Umbrella'));
+    final Finder umbrellaTile = find.widgetWithText(ItemTile, 'Umbrella');
+    await tester.ensureVisible(umbrellaTile);
+    await tester.tap(
+      find.descendant(of: umbrellaTile, matching: find.byType(Checkbox)),
+    );
     await tester.pumpAndSettle();
 
-    expect(find.text('2 of $total ready'), findsOneWidget);
+    expect(
+      find.text('2 of $total ready', skipOffstage: false),
+      findsOneWidget,
+    );
     expect(progress.entries[key]?.checkedIds, contains('weather_Umbrella'));
 
     await tester.ensureVisible(find.text("I'm ready"));

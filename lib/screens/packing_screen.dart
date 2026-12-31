@@ -1,5 +1,6 @@
 import 'package:flutter/material.dart';
 import 'package:provider/provider.dart';
+import 'dart:async';
 
 import '../models/checklist.dart';
 import '../models/checklist_item.dart';
@@ -13,6 +14,9 @@ import '../widgets/item_tile.dart';
 import '../widgets/primary_button.dart';
 import '../widgets/state_message.dart';
 import '../widgets/weather_banner.dart';
+import '../providers/auth_provider.dart';
+import '../services/packing_progress_service.dart';
+
 
 class PackingScreen extends StatefulWidget {
   const PackingScreen({super.key});
@@ -23,23 +27,71 @@ class PackingScreen extends StatefulWidget {
 
 class _PackingScreenState extends State<PackingScreen> {
   String? checklistId;
+  String? userId;
+  late final PackingProgressService progressService;
   final List<ChecklistItem> extraItems = <ChecklistItem>[];
   final Set<String> checkedIds = <String>{};
   bool loadedChecklist = false;
   bool isSaving = false;
+  bool isFinished = false;
 
   @override
-  void didChangeDependencies() {
-    super.didChangeDependencies();
-    if (loadedChecklist) return;
-    loadedChecklist = true;
+void didChangeDependencies() {
+  super.didChangeDependencies();
+  if (loadedChecklist) return;
+  loadedChecklist = true;
 
-    // Show the checklist that was opened on the detail screen.
-    final Object? opened = ModalRoute.of(context)?.settings.arguments as Checklist?;
-    if (opened is Checklist) {
-      checklistId = opened.id;
+  progressService = context.read<PackingProgressService>();
+  userId = context.read<AuthProvider>().user?.id;
+
+  // Show the checklist that was opened on the detail screen.
+  final Object? opened = ModalRoute.of(context)?.settings.arguments;
+  if (opened is Checklist) {
+    checklistId = opened.id;
+    final String? uid = userId;
+    if (uid != null && uid.isNotEmpty) {
+      unawaited(loadProgress(uid, opened.id));
     }
   }
+}
+
+Future<void> loadProgress(String uid, String id) async {
+  final PackingProgress? saved = await progressService.load(uid, id);
+  if (!mounted || saved == null || isFinished) return;
+
+  setState(() {
+    checkedIds.addAll(saved.checkedIds);
+    for (final ChecklistItem extra in saved.extraItems) {
+      final bool exists =
+          extraItems.any((ChecklistItem item) => item.id == extra.id);
+      if (!exists) {
+        extraItems.add(extra);
+      }
+    }
+  });
+}
+
+void saveProgress() {
+  final String? uid = userId;
+  final String? id = checklistId;
+  if (uid == null || uid.isEmpty || id == null || isFinished) return;
+
+  if (checkedIds.isEmpty && extraItems.isEmpty) {
+    unawaited(progressService.delete(uid, id));
+    return;
+  }
+
+  unawaited(
+    progressService.save(
+      uid,
+      id,
+      PackingProgress(
+        checkedIds: Set<String>.from(checkedIds),
+        extraItems: List<ChecklistItem>.from(extraItems),
+      ),
+    ),
+  );
+}
 
   Future<void> finishPacking(Checklist checklist) async {
     if (isSaving) return;
@@ -60,21 +112,32 @@ class _PackingScreenState extends State<PackingScreen> {
 
     if (!mounted) return;
 
+    if (errorMessage != null) {
     setState(() {
       isSaving = false;
     });
-
-    if (errorMessage != null) {
-      ScaffoldMessenger.of(context).showSnackBar(
-        SnackBar(content: Text(errorMessage)),
-      );
-      return;
-    }
-
     ScaffoldMessenger.of(context).showSnackBar(
-      const SnackBar(content: Text('Have a good trip!')),
+      SnackBar(content: Text(errorMessage)),
     );
-    Navigator.pushNamedAndRemoveUntil(context, AppRoutes.home, (route) => false);
+    return;
+  }
+
+  isFinished = true;
+  final String? uid = userId;
+  if (uid != null && uid.isNotEmpty) {
+    await progressService.delete(uid, checklist.id);
+  }
+
+  if (!mounted) return;
+
+  setState(() {
+    isSaving = false;
+  });
+
+  ScaffoldMessenger.of(context).showSnackBar(
+    const SnackBar(content: Text('Have a good trip!')),
+  );
+  Navigator.pushNamedAndRemoveUntil(context, AppRoutes.home, (route) => false);
   }
 
   void updateItem(String itemId) {
@@ -86,6 +149,7 @@ class _PackingScreenState extends State<PackingScreen> {
         checkedIds.add(itemId);
       }
     });
+    saveProgress();
   }
 
   void addSuggestedItem(String itemName, List<ChecklistItem> currentItems) {
@@ -103,6 +167,7 @@ class _PackingScreenState extends State<PackingScreen> {
         ),
       );
     });
+    saveProgress();
   }
 
   /// Shown while the checklists load, when loading fails, or when the

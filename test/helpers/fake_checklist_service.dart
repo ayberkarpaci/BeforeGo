@@ -14,6 +14,8 @@ import 'package:before_go/services/draft_service.dart';
 import 'package:firebase_core/firebase_core.dart';
 import 'package:flutter/widgets.dart';
 import 'package:provider/provider.dart';
+import 'package:before_go/services/packing_progress_service.dart';
+import 'fake_packing_progress_service.dart';
 
 import 'fake_auth_service.dart';
 import 'fake_connectivity_service.dart';
@@ -122,6 +124,7 @@ Widget withChecklists(
   FakeSessionService? sessions,
   FakeConnectivityService? connectivity,
   FakeDraftService? drafts,
+  PackingProgressService? packingProgress,
 }) {
   // The real app always has AuthProvider above ChecklistProvider, and the
   // start route (AuthGate) reads it, so tests get a signed-in test user too.
@@ -158,6 +161,9 @@ Widget withChecklists(
             provider!..setOffline(connectivity.isOffline),
       ),
       Provider<DraftService>(create: (_) => drafts ?? FakeDraftService()),
+      Provider<PackingProgressService>(
+        create: (_) => packingProgress ?? FakePackingProgressService(),
+      ),
     ],
     child: child,
   );

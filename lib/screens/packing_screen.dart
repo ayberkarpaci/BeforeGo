@@ -48,9 +48,14 @@ class _PackingScreenState extends State<PackingScreen> {
     });
 
     final SessionProvider sessionProvider = context.read<SessionProvider>();
+    final List<ChecklistItem>? itemsToScore =
+        sessionProvider.isLoading || sessionProvider.error != null
+            ? null
+            : checklist.items;
     final String? errorMessage = await sessionProvider.finishPacking(
       checklist.id,
       checklist.title,
+      items: itemsToScore,
     );
 
     if (!mounted) return;

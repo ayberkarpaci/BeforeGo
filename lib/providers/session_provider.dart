@@ -198,7 +198,7 @@ class SessionProvider extends ChangeNotifier {
     );
 
     List<ChecklistItem>? scoredItems;
-    if (items != null) {
+    if (items != null && !isLoading && error == null) {
       final List<PackingSession> updatedSessions = <PackingSession>[session];
       for (final PackingSession existing in sessionsForChecklist(checklistId)) {
         updatedSessions.add(existing);

@@ -366,22 +366,7 @@ class SessionProvider extends ChangeNotifier {
     }
 
     
-    final List<ChecklistItem> scoredItems = <ChecklistItem>[];
-    for (final ChecklistItem item in updatedItems) {
-      int total = 0;
-      int recent = 0;
-      for (int i = 0; i < updatedSessions.length; i++) {
-        if (updatedSessions[i].forgottenItemIds.contains(item.id)) {
-          total++;
-          if (i<5){
-            recent++;
-          }
-        }
-      }
-      scoredItems.add(
-        ChecklistItem(id: item.id, name: item.name, totalForgets: total, recentForgets: recent)
-      );
-    }
+    final List<ChecklistItem> scoredItems = ScoreCalculator.recalculate(updatedItems, updatedSessions);
 
     try {
       final String savedId = await service.reportForgotten(

@@ -3,6 +3,7 @@ import 'package:cloud_firestore/cloud_firestore.dart';
 
 import '../models/checklist_item.dart';
 import '../models/packing_session.dart';
+import 'offline_write.dart';
 
 class SessionService {
   SessionService({FirebaseFirestore? firestore})
@@ -85,7 +86,7 @@ class SessionService {
     }
 
     batch.update(checklistDoc, checklistUpdates);
-    await batch.commit();
+    await offlineWrite(batch.commit());
     return sessionDoc.id;
   }
 
@@ -126,18 +127,20 @@ class SessionService {
     }
 
     batch.update(checklistDoc, checklistUpdates);
-    await batch.commit();
+    await offlineWrite(batch.commit());
     return sessionDoc.id;
   }
 
   Future<String> add(String uid, PackingSession session) async {
     final doc =
         firestore.collection('users').doc(uid).collection('sessions').doc();
-    await doc.set(session.toMap());
+    await offlineWrite(doc.set(session.toMap()));
     return doc.id;
   }
 
   Future<void> update(String uid, PackingSession session) {
-    return firestore.collection('users').doc(uid).collection('sessions').doc(session.id).update(session.toMap());
+    return offlineWrite(
+  firestore.collection('users').doc(uid).collection('sessions').doc(session.id).update(session.toMap()),
+);
   }
 }

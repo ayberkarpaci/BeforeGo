@@ -20,6 +20,7 @@ import 'services/settings_service.dart';
 import 'services/weather_cache_service.dart';
 import 'services/weather_service.dart';
 import 'utils/app_theme.dart';
+import 'services/packing_progress_service.dart';
 
 Future<void> main() async {
   WidgetsFlutterBinding.ensureInitialized();
@@ -38,6 +39,7 @@ class BeforeGoApp extends StatelessWidget {
     this.connectivityService,
     this.weatherCacheService,
     this.draftService,
+    this.packingProgressService,
   });
 
   /// Tests pass fake services here so the app runs without Firebase.
@@ -49,6 +51,7 @@ class BeforeGoApp extends StatelessWidget {
   final WeatherCacheService? weatherCacheService;
   final SessionService? sessionService;
   final DraftService? draftService;
+  final PackingProgressService? packingProgressService;
 
   /// App-wide state shared by several screens (signed-in user, checklists,
   /// sessions, settings, weather). Providers that depend on the signed-in
@@ -88,6 +91,9 @@ class BeforeGoApp extends StatelessWidget {
           weather!..setOffline(connectivity.isOffline),
     ),
     Provider(create: (_) => draftService ?? DraftService()),
+    Provider(
+      create: (_) => packingProgressService ?? PackingProgressService(),
+      ),
   ];
 
   @override

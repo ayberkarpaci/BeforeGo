@@ -52,14 +52,11 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
     _checklist = ModalRoute.of(context)?.settings.arguments as Checklist?;
     if (_checklist != null) {
       _nameController.text = _checklist!.title;
-      _city = _checklist!.city;
+      if (_checklist!.city.isNotEmpty) _city = _checklist!.city;
       _iconName = _checklist!.iconName;
       _colorName = _checklist!.colorName;
       _items.addAll(_checklist!.items);
     }
-
-    // The checklist's city may have been removed in Settings since it was made.
-    if (!settings.cities.contains(_city)) _city = settings.defaultCity;
 
     _uid = context.read<AuthProvider>().user?.id;
     if (_checklist == null) _loadDraft();
@@ -229,6 +226,7 @@ class _ChecklistFormScreenState extends State<ChecklistFormScreen> {
             const SizedBox(height: AppSpacing.md),
             CityDropdown(
               value: _city,
+              checklistCity: _checklist?.city,
               onChanged: (city) => _change(() => _city = city),
             ),
             const SizedBox(height: AppSpacing.lg),

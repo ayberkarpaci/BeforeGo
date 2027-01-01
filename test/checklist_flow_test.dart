@@ -104,7 +104,7 @@ void main() {
     expect(umbrella.totalForgets, 1);
   });
 
-  testWidgets('Editing a checklist whose city was removed does not crash',
+  testWidgets('Editing a checklist whose city was removed keeps the city',
       (tester) async {
     await openRoute(
       tester,
@@ -116,7 +116,7 @@ void main() {
     expect(trip.city, 'Tekirdağ');
     expect(tester.takeException(), isNull);
     expect(find.text('Edit Checklist'), findsOneWidget);
-    expect(find.text('Istanbul'), findsOneWidget);
+    expect(find.text('Tekirdağ'), findsOneWidget);
   });
 
   testWidgets('Saving an edited checklist shows a SnackBar and goes home', (tester) async {

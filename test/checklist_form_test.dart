@@ -6,6 +6,7 @@ import 'package:before_go/routes.dart';
 import 'package:before_go/utils/app_theme.dart';
 
 import 'helpers/fake_checklist_service.dart';
+import 'helpers/fake_settings_service.dart';
 
 final Checklist gym = sampleChecklists.firstWhere((c) => c.id == 'gym');
 
@@ -13,6 +14,7 @@ Future<void> openForm(
   WidgetTester tester,
   FakeChecklistService service, [
   Checklist? checklist,
+  FakeSettingsService? settings,
 ]) async {
   final navigatorKey = GlobalKey<NavigatorState>();
   await tester.pumpWidget(
@@ -23,6 +25,7 @@ Future<void> openForm(
         routes: AppRoutes.routes,
       ),
       service: service,
+      settings: settings,
     ),
   );
   navigatorKey.currentState!
@@ -123,5 +126,34 @@ void main() {
       expect(item.totalForgets, before.totalForgets);
       expect(item.recentForgets, before.recentForgets);
     }
+  });
+
+  testWidgets('Editing keeps a city that is not saved on this phone',
+      (tester) async {
+    final trip = gym.copyWith(city: 'Tekirdağ');
+    final service = FakeChecklistService([trip]);
+    await openForm(
+        tester, service, trip, FakeSettingsService(cities: ['Istanbul']));
+
+    expect(find.text('Tekirdağ'), findsOneWidget);
+    await tapSave(tester);
+    expect(service.saved.single.city, 'Tekirdağ');
+  });
+
+  testWidgets('The checklist city can be chosen again after another city',
+      (tester) async {
+    final trip = gym.copyWith(city: 'Tekirdağ');
+    final service = FakeChecklistService([trip]);
+    await openForm(
+        tester, service, trip, FakeSettingsService(cities: ['Istanbul']));
+
+    for (final city in ['Istanbul', 'Tekirdağ']) {
+      await tester.tap(find.byType(DropdownButtonFormField<String>));
+      await tester.pumpAndSettle();
+      await tester.tap(find.text(city).last);
+      await tester.pumpAndSettle();
+    }
+    await tapSave(tester);
+    expect(service.saved.single.city, 'Tekirdağ');
   });
 }

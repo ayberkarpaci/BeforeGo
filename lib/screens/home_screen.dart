@@ -38,6 +38,9 @@ class HomeScreen extends StatelessWidget {
     messenger.showSnackBar(
       SnackBar(
         content: Text('“${checklist.title}” deleted'),
+        // A SnackBar with a button stays open by default and would cover
+        // the Save button of the next form.
+        persist: false,
         action: SnackBarAction(
           label: 'Undo',
           // Writes the checklist back with its old id, items and counts.

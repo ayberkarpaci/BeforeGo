@@ -134,6 +134,18 @@ void main() {
     expect(restored.items.length, sampleChecklists.first.items.length);
   });
 
+  testWidgets('The Undo message goes away by itself', (tester) async {
+    await pumpHome(tester);
+
+    await tester.tap(find.byTooltip('Remove checklist').first);
+    await tester.pumpAndSettle();
+    expect(find.text('Undo'), findsOneWidget);
+
+    await tester.pump(const Duration(seconds: 5));
+    await tester.pumpAndSettle();
+    expect(find.text('Undo'), findsNothing);
+  });
+
   testWidgets('A failed delete keeps the checklist and shows the error',
       (tester) async {
     final service = FakeChecklistService(sampleChecklists)

@@ -83,6 +83,29 @@ void main() {
       expect(find.text('Home screen'), findsNothing);
     });
 
+    testWidgets('without a connection says so and can try again', (
+      tester,
+    ) async {
+      final auth = FakeAuthService()
+        ..addAccount('ayse@example.com', 'secret1')
+        ..offline = true;
+      await tester.pumpWidget(_wrap(const LoginScreen(), auth: auth));
+
+      await _fillLogin(tester, 'ayse@example.com', 'secret1');
+
+      expect(
+        find.text('No internet connection. Check your network and try again'),
+        findsOneWidget,
+      );
+      expect(find.text('Home screen'), findsNothing);
+
+      // The button is usable again, and works once the connection is back.
+      auth.offline = false;
+      await tester.tap(find.widgetWithText(FilledButton, 'Log in'));
+      await tester.pumpAndSettle();
+      expect(find.text('Home screen'), findsOneWidget);
+    });
+
     testWidgets('right password opens Home', (tester) async {
       final auth = FakeAuthService()..addAccount('ayse@example.com', 'secret1');
       await tester.pumpWidget(_wrap(const LoginScreen(), auth: auth));
@@ -148,6 +171,19 @@ void main() {
 
       expect(
         find.text('An account with this email already exists'),
+        findsOneWidget,
+      );
+      expect(find.text('Home screen'), findsNothing);
+    });
+
+    testWidgets('without a connection says so and stays', (tester) async {
+      final auth = FakeAuthService()..offline = true;
+      await tester.pumpWidget(_wrap(const SignUpScreen(), auth: auth));
+
+      await fillSignUp(tester, 'new@example.com');
+
+      expect(
+        find.text('No internet connection. Check your network and try again'),
         findsOneWidget,
       );
       expect(find.text('Home screen'), findsNothing);

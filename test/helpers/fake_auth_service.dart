@@ -21,6 +21,10 @@ class FakeAuthService extends AuthService {
   /// When true, the saved session is never reported (stays on the spinner).
   bool neverReportsSession = false;
 
+  /// When true, sign up and log in fail like Firebase does without a
+  /// connection.
+  bool offline = false;
+
   void addAccount(String email, String password, {String name = ''}) {
     final user = AppUser(id: 'u${_nextId++}', email: email, displayName: name);
     _accounts[email] = user;
@@ -46,6 +50,7 @@ class FakeAuthService extends AuthService {
     required String email,
     required String password,
   }) async {
+    if (offline) throw _error('network-request-failed');
     if (_accounts.containsKey(email)) throw _error('email-already-in-use');
     if (password.length < 6) throw _error('weak-password');
     addAccount(email, password, name: name);
@@ -57,6 +62,7 @@ class FakeAuthService extends AuthService {
     required String email,
     required String password,
   }) async {
+    if (offline) throw _error('network-request-failed');
     if (_passwords[email] != password) throw _error('invalid-credential');
     return _signIn(_accounts[email]!);
   }

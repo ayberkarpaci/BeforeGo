@@ -79,8 +79,8 @@ in-memory fakes (`test/helpers/`) and Shared Preferences by mock values. They co
 models' `fromMap`/`toMap` (including missing fields), the services and providers, the score
 calculation, sign up and login errors, the screens' loading, empty and error states, and
 overflow on small (360×640) and large (412×915) screens. They also check saving without a
-connection, the offline banner, saved forecasts and drafts (including broken records), and
-that a second user on the same phone gets their own settings.
+connection, the offline banner, saved forecasts, drafts and packing ticks (including broken
+records), and that a second user on the same phone gets their own settings.
 
 ## Data and architecture
 | Data | Where it is stored |
@@ -90,6 +90,7 @@ that a second user on the same phone gets their own settings.
 | Packing sessions | Firestore `users/{uid}/sessions/{id}` |
 | Saved weather cities, default city and last open tab | Shared Preferences (`cities_{uid}`, `default_city_{uid}`, `last_tab_{uid}`) |
 | Unfinished new checklist | Shared Preferences (`draft_{uid}`) |
+| Ticked items of an unfinished packing | Shared Preferences (`packing_{uid}_{checklistId}`) |
 | Weather forecast | [Open-Meteo](https://open-meteo.com) REST API (no API key) |
 | Last forecast of each city and its time | Shared Preferences (`weather_{city}`) |
 
@@ -106,32 +107,33 @@ state with the screens, so a change made on one screen shows up on the others ri
 | `WeatherProvider` | `WeatherService` (Open-Meteo), `WeatherCacheService` (Shared Preferences) | Home, Packing |
 | `ConnectivityProvider` | `ConnectivityService` (`connectivity_plus`) | Offline banner above the tabs |
 
-The New/Edit form keeps its unfinished checklist with `DraftService`.
+The New/Edit form keeps its unfinished checklist with `DraftService`, and Packing keeps its
+ticked items with `PackingProgressService`.
 
 `ChecklistProvider`, `SessionProvider` and `SettingsProvider` follow the signed-in user through
 `ChangeNotifierProxyProvider<AuthProvider, …>`. The first two listen to Firestore streams.
-When a Forgot Report is saved, each item's `totalForgets` and `recentForgets` (forgets in the
-last 5 sessions) are recalculated from the saved sessions. Items are sorted by
+When packing is finished or a Forgot Report is saved, each item's `totalForgets` and
+`recentForgets` (forgets in the last 5 sessions) are recalculated from the saved sessions by
+`ScoreCalculator`. Items are sorted by
 `score = totalForgets + recentForgets`, so recent forgets count twice. Items with the same
 score stay in the order the user dragged them into.
 
 ## Without a connection
 - Firestore keeps the checklists and sessions on the phone, so they can be opened offline.
-- Adding, editing and deleting a checklist waits at most 3 seconds for the server
-  (`lib/services/offline_write.dart`). The change stays on the phone and is sent when the
-  connection is back.
+- Saving a checklist, a packing session or a Forgot Report waits at most 3 seconds for the
+  server (`lib/services/offline_write.dart`). The change stays on the phone and is sent when
+  the connection is back.
 - A banner above the tabs says that saved data is shown.
-- When the weather cannot be downloaded, the last saved forecast is shown with its time.
-- Settings and drafts are saved separately for each user. A saved value that is missing or
-  broken is ignored and the default is used. Passwords are never saved by the app.
+- When the weather cannot be downloaded, the last saved forecast is shown with its time. It
+  is downloaded again when the connection is back and on a new day.
+- Settings, drafts and packing ticks are saved separately for each user. A saved value that
+  is missing or broken is ignored and the default is used. Passwords are never saved by the
+  app.
 
 ## Known issues
-- Finishing a packing session or a Forgot Report without a connection waits until the
-  connection is back.
-- Item scores change when a Forgot Report is saved, not when packing is finished, so an
-  "Often forgotten" label can stay longer than five sessions.
-- After the connection is back, a saved forecast is replaced only when a screen that shows
-  the weather is opened again.
+- Logging in, signing up and resetting a password need an internet connection.
+- Cover photos are not saved on the phone. Without a connection a card can show its icon
+  instead of the photo.
 - In Chrome the checklists are not kept offline, because Firestore's saved cache is off on
   the web by default. Use Android to try the app without a connection.
 
